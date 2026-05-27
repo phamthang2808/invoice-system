@@ -127,37 +127,38 @@ const DashboardPage: React.FC = () => {
   return (
     <Box>
       <AppBar position="static">
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+        <Toolbar sx={{ flexWrap: "wrap", gap: 1, py: { xs: 1, sm: 0 } }}>
+          <Typography variant="h6" sx={{ flexGrow: 1, fontSize: { xs: "0.95rem", sm: "1.25rem" } }}>
             Hệ Thống Xử Lý Hóa Đơn
           </Typography>
-          <Typography variant="body2" sx={{ mr: 2 }}>
+          <Typography variant="body2" sx={{ mr: 1, display: { xs: "none", md: "block" } }}>
             {user?.name} ({user?.email})
           </Typography>
-          <Button color="inherit" onClick={handleLogout}>
+          <Button color="inherit" size="small" onClick={handleLogout}>
             Đăng Xuất
           </Button>
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
         {error && (
           <Alert severity="error" sx={{ mb: 3 }}>
             {error}
           </Alert>
         )}
 
-        <Box mb={4} display="flex" gap={2}>
-          <Button variant="contained" onClick={handleUpload}>
+        <Box mb={4} display="flex" flexWrap="wrap" gap={1.5}>
+          <Button variant="contained" size="small" onClick={handleUpload}>
             ⬆ Tải Lên Tài Liệu
           </Button>
-          <Button variant="outlined" onClick={handleViewDocuments}>
+          <Button variant="outlined" size="small" onClick={handleViewDocuments}>
             📄 Xem Tất Cả Tài Liệu
           </Button>
           {user?.role === "ADMIN" && (
             <Button
               variant="contained"
               color="error"
+              size="small"
               onClick={() => navigate("/admin")}
             >
               👨‍💼 Admin Panel
@@ -244,24 +245,24 @@ const DashboardPage: React.FC = () => {
             <Typography variant="h6" gutterBottom sx={{ fontWeight: "bold" }}>
               Tài Liệu Gần Đây
             </Typography>
-            <TableContainer>
-              <Table>
+            <TableContainer sx={{ overflowX: "auto" }}>
+              <Table sx={{ minWidth: 500 }}>
                 <TableHead>
                   <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
                     <TableCell>Tên File</TableCell>
-                    <TableCell>Công Ty</TableCell>
-                    <TableCell>Loại</TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>Công Ty</TableCell>
+                    <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>Loại</TableCell>
                     <TableCell>Trạng Thái</TableCell>
-                    <TableCell>Ngày Tải Lên</TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>Ngày Tải Lên</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {documents.length > 0 ? (
                     documents.map((doc) => (
                       <TableRow key={doc.id} hover>
-                        <TableCell>{doc.fileName}</TableCell>
-                        <TableCell>{doc.companyName}</TableCell>
-                        <TableCell>{doc.documentTypeName}</TableCell>
+                        <TableCell sx={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{doc.fileName}</TableCell>
+                        <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>{doc.companyName}</TableCell>
+                        <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>{doc.documentTypeName}</TableCell>
                         <TableCell>
                           <Chip
                             label={getStatusLabel(doc.status)}
@@ -269,7 +270,7 @@ const DashboardPage: React.FC = () => {
                             size="small"
                           />
                         </TableCell>
-                        <TableCell>
+                        <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, whiteSpace: "nowrap" }}>
                           {doc.uploadedAt &&
                           !isNaN(new Date(doc.uploadedAt).getTime())
                             ? format(

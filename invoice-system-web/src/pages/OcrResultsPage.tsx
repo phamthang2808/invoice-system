@@ -100,6 +100,7 @@ const OcrResultsPage = () => {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [activeTab, setActiveTab] = useState<"fields" | "raw">("fields");
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -114,22 +115,64 @@ const OcrResultsPage = () => {
     }
   }, [imageLoaded, data, hoveredField, zoom]);
 
+  useEffect(() => {
+    if (!data?.imageUrl) {
+      setObjectUrl(null);
+      return;
+    }
+    if (data.imageUrl.startsWith("http")) {
+      setObjectUrl(data.imageUrl);
+      return;
+    }
+    
+    let url: string;
+    const fetchImage = async () => {
+      try {
+        const path = data.imageUrl?.startsWith('/api/') ? data.imageUrl.substring(4) : (data.imageUrl || '');
+        const response = await apiClient.get(path, { responseType: 'blob' });
+        url = URL.createObjectURL(response.data);
+        setObjectUrl(url);
+      } catch (err) {
+        console.error("Failed to load image", err);
+      }
+    };
+    
+    fetchImage();
+    
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [data?.imageUrl]);
+
   const loadData = async () => {
     try {
       setLoading(true);
       setError(null);
       let response;
       if (resultId) {
+        // Route /ocr/result/:resultId — load trực tiếp
         response = await apiClient.get(`/ocr/result/${resultId}`);
+        setData(response.data.data || response.data);
       } else if (documentId) {
-        response = await apiClient.get(`/ocr/document/${documentId}/latest`);
+        // Route /ocr/document/:documentId — thử load latest, nếu chưa có thì extract
+        try {
+          response = await apiClient.get(`/ocr/document/${documentId}/latest`);
+          setData(response.data.data || response.data);
+        } catch (latestErr: any) {
+          if (latestErr.response?.status === 404 || latestErr.response?.status === 400) {
+            // Chưa có kết quả OCR → tự động trigger extract
+            const extractRes = await apiClient.post(`/ocr/extract/${documentId}`);
+            setData(extractRes.data.data || extractRes.data);
+          } else {
+            throw latestErr;
+          }
+        }
       } else {
-        setError("Không có ID kết quả OCR");
+        setError("Không tìm thấy ID tài liệu. Vui lòng quay lại và thử lại.");
         return;
       }
-      setData(response.data.data || response.data);
     } catch (err: any) {
-      setError(err.response?.data?.message || err.message || "Lỗi tải dữ liệu");
+      setError(err.response?.data?.message || err.message || "Lỗi tải dữ liệu OCR");
     } finally {
       setLoading(false);
     }
@@ -239,8 +282,25 @@ const OcrResultsPage = () => {
 
   if (loading)
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-        <CircularProgress size={60} />
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "60vh",
+          gap: 3,
+        }}
+      >
+        <CircularProgress size={64} thickness={4} />
+        <Box sx={{ textAlign: "center" }}>
+          <Typography variant="h6" fontWeight={600} gutterBottom>
+            Đang xử lý OCR...
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Google Vision AI đang phân tích hóa đơn của bạn
+          </Typography>
+        </Box>
       </Box>
     );
 
@@ -267,60 +327,65 @@ const OcrResultsPage = () => {
   const confidence = (data.confidence || 0) * 100;
 
   return (
-    <Container maxWidth="xl" sx={{ py: 3 }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
       {/* ── Header ── */}
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, mb: 3 }}>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, mb: 3, flexWrap: "wrap" }}>
         {getStatusIcon(data.status)}
-        <Box sx={{ flex: 1 }}>
-          <Typography variant="h5" fontWeight={700}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="h5" fontWeight={700} sx={{ fontSize: { xs: "1.1rem", sm: "1.5rem" }, wordBreak: "break-word" }}>
             {data.fileName || "Kết quả OCR"}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.7rem", sm: "0.875rem" } }}>
             Provider: {data.provider || "google_vision"} &nbsp;|&nbsp;
             {data.extractedAt
               ? new Date(data.extractedAt).toLocaleString("vi-VN")
               : "—"}
           </Typography>
         </Box>
-        <Chip
-          label={data.status?.toUpperCase()}
-          color={
-            data.status === "approved"
-              ? "success"
-              : data.status === "failed"
-              ? "error"
-              : "warning"
-          }
-        />
-        {data.status !== "approved" && (
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+          <Chip
+            label={data.status?.toUpperCase()}
+            color={
+              data.status === "approved"
+                ? "success"
+                : data.status === "failed"
+                ? "error"
+                : "warning"
+            }
+            size="small"
+          />
+          {data.status !== "approved" && (
+            <Button
+              variant="contained"
+              color="success"
+              size="small"
+              onClick={handleApprove}
+              startIcon={<CheckCircleIcon />}
+            >
+              Phê duyệt
+            </Button>
+          )}
           <Button
-            variant="contained"
-            color="success"
-            onClick={handleApprove}
-            startIcon={<CheckCircleIcon />}
+            variant="outlined"
+            size="small"
+            startIcon={<RefreshIcon />}
+            onClick={handleRerun}
           >
-            Phê duyệt
+            Re-run
           </Button>
-        )}
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={handleRerun}
-        >
-          Re-run OCR
-        </Button>
-        <Button variant="outlined" onClick={() => navigate(-1)}>
-          Quay lại
-        </Button>
+          <Button variant="outlined" size="small" onClick={() => navigate(-1)}>
+            Quay lại
+          </Button>
+        </Box>
       </Box>
 
       {/* ── Confidence Bar ── */}
-      <Paper sx={{ p: 2, mb: 3 }}>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-          <Typography variant="body2" fontWeight={600} sx={{ minWidth: 120 }}>
+      <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1, sm: 2 }, flexWrap: "wrap" }}>
+          <Typography variant="body2" fontWeight={600} sx={{ minWidth: { xs: 90, sm: 120 }, fontSize: { xs: "0.75rem", sm: "0.875rem" } }}>
             Độ tin cậy OCR:
           </Typography>
-          <Box sx={{ flex: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 80 }}>
             <LinearProgress
               variant="determinate"
               value={confidence}
@@ -337,7 +402,7 @@ const OcrResultsPage = () => {
           </Box>
           <Typography
             fontWeight={700}
-            sx={{ color: getConfidenceColor(data.confidence), minWidth: 50 }}
+            sx={{ color: getConfidenceColor(data.confidence), minWidth: 50, fontSize: { xs: "0.85rem", sm: "1rem" } }}
           >
             {confidence.toFixed(1)}%
           </Typography>
@@ -345,9 +410,9 @@ const OcrResultsPage = () => {
       </Paper>
 
       {/* ── Main Content: Image + Results ── */}
-      <Grid container spacing={3}>
+      <Grid container spacing={{ xs: 2, sm: 3 }}>
         {/* Left: Image Viewer with Bbox Overlay */}
-        <Grid item xs={12} lg={7}>
+        <Grid item xs={12} md={7}>
           <Paper sx={{ p: 2 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
               <Typography variant="subtitle1" fontWeight={600}>
@@ -383,11 +448,11 @@ const OcrResultsPage = () => {
                 border: "1px solid #ddd",
               }}
             >
-              {data.imageUrl ? (
+              {objectUrl ? (
                 <>
                   <img
                     ref={imgRef}
-                    src={`${import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api"}${data.imageUrl}`}
+                    src={objectUrl}
                     alt="Invoice"
                     style={{
                       width: `${zoom}%`,
@@ -448,7 +513,7 @@ const OcrResultsPage = () => {
         </Grid>
 
         {/* Right: Extracted Data */}
-        <Grid item xs={12} lg={5}>
+        <Grid item xs={12} md={5}>
           <Paper sx={{ p: 2, height: "100%" }}>
             {/* Tabs */}
             <Box sx={{ display: "flex", gap: 1, mb: 2 }}>
@@ -474,7 +539,7 @@ const OcrResultsPage = () => {
                   {Object.keys(fields).length} trường được trích xuất
                 </Typography>
                 <TableContainer sx={{ maxHeight: 520, overflow: "auto" }}>
-                  <Table size="small" stickyHeader>
+                  <Table size="small" stickyHeader sx={{ minWidth: 300 }}>
                     <TableHead>
                       <TableRow>
                         <TableCell sx={{ fontWeight: 700, bgcolor: "#f8f9fa" }}>

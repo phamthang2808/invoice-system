@@ -1,14 +1,14 @@
 // background.js — Service Worker v2.0
-// Handles: screenshot capture, API calls to backend, history management
+// Xử lý: chụp màn hình, gọi API backend, quản lý lịch sử OCR
 
 const API_BASE = 'http://localhost:8080/api';
 
-// ─── Install ──────────────────────────────────────────────────────
+// ─── Khởi tạo Extension ──────────────────────────────────────────
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('[Invoice OCR] Extension v2.0 installed');
+  console.log('[Invoice OCR] Extension v2.0 đã được cài đặt');
   chrome.storage.sync.set({ apiUrl: API_BASE, bboxActive: false });
 
-  // Context menu
+  // Tạo menu chuột phải
   chrome.contextMenus.create({
     id: 'invoice-ocr',
     title: '🔍 OCR vùng này (Invoice OCR)',
@@ -16,68 +16,74 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-// Context menu handler
+// Xử lý click menu chuột phải
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'invoice-ocr') {
     chrome.tabs.sendMessage(tab.id, { action: 'toggleBboxMode', enabled: true });
   }
 });
 
-// ─── Message Router ───────────────────────────────────────────────
+// ─── Điều phối tin nhắn ───────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.action) {
 
     case 'captureRegion':
+      // Chụp và OCR một vùng cụ thể
       captureAndOcrRegion(msg.box, sender.tab)
         .then(result => sendResponse({ ok: true, result }))
         .catch(err  => sendResponse({ ok: false, error: err.message }));
       return true;
 
     case 'captureAllRegions':
+      // Chụp và OCR tất cả các vùng đã khoanh
       captureAndOcrAllRegions(msg.boxes, sender.tab)
         .then(results => sendResponse({ ok: true, results }))
         .catch(err    => sendResponse({ ok: false, error: err.message }));
       return true;
 
     case 'saveHistory':
+      // Lưu kết quả vào lịch sử
       saveToHistory(msg.result);
       sendResponse({ ok: true });
       break;
 
     case 'getHistory':
+      // Lấy danh sách lịch sử OCR
       getHistory().then(h => sendResponse({ ok: true, history: h }));
       return true;
 
     case 'openApp':
+      // Mở ứng dụng web
       chrome.tabs.create({ url: 'http://localhost:5173' });
       sendResponse({ ok: true });
       break;
 
     case 'bboxModeOff':
+      // Tắt chế độ vẽ bounding box
       chrome.storage.local.set({ bboxActive: false });
       sendResponse({ ok: true });
       break;
   }
 });
 
-// ─── Screenshot + Crop + OCR ──────────────────────────────────────
+// ─── Chụp màn hình + Cắt vùng + OCR ──────────────────────────────
 async function captureAndOcrRegion(box, tab) {
-  // 1. Capture visible tab as PNG (only possible from background/SW)
+  // Bước 1: Chụp toàn bộ tab đang hiển thị dạng PNG (chỉ background/SW mới làm được)
   const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
     format: 'png',
     quality: 100,
   });
 
-  // 2. Crop the bbox region using OffscreenCanvas
+  // Bước 2: Cắt vùng bbox bằng OffscreenCanvas
   const croppedBase64 = await cropImage(dataUrl, box, tab);
 
-  // 3. Call backend OCR API
+  // Bước 3: Gọi API backend để OCR
   const result = await callOcrApi(croppedBase64, tab.url, null);
   return result;
 }
 
 async function captureAndOcrAllRegions(boxes, tab) {
-  // Capture once, then crop each box individually
+  // Chụp một lần, sau đó cắt từng vùng riêng biệt
   const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
     format: 'png',
     quality: 100,
@@ -93,13 +99,13 @@ async function captureAndOcrAllRegions(boxes, tab) {
 }
 
 async function cropImage(dataUrl, box, tab) {
-  // Use OffscreenCanvas (available in Service Workers in Chrome 109+)
+  // Dùng OffscreenCanvas (có sẵn trong Service Workers từ Chrome 109+)
   try {
     const response = await fetch(dataUrl);
     const blob = await response.blob();
     const imageBitmap = await createImageBitmap(blob);
 
-    // Account for device pixel ratio
+    // Tính toán tỷ lệ pixel theo device pixel ratio
     const dpr = tab.width ? (imageBitmap.width / tab.width) : 1;
     const cropX = Math.max(0, Math.round(box.x * dpr));
     const cropY = Math.max(0, Math.round(box.y * dpr));
@@ -118,8 +124,8 @@ async function cropImage(dataUrl, box, tab) {
     return btoa(binary);
 
   } catch (err) {
-    // Fallback: return full screenshot base64
-    console.warn('[Invoice OCR] Crop failed, using full screenshot:', err);
+    // Dự phòng: trả về toàn bộ ảnh chụp nếu cắt thất bại
+    console.warn('[Invoice OCR] Cắt vùng thất bại, dùng toàn bộ ảnh chụp:', err);
     return dataUrl.split(',')[1];
   }
 }
@@ -155,7 +161,7 @@ async function callOcrApi(base64Image, sourceUrl, documentId) {
   return json.data || json;
 }
 
-// ─── History ──────────────────────────────────────────────────────
+// ─── Quản lý lịch sử OCR ──────────────────────────────────────────
 async function saveToHistory(result) {
   const { ocrHistory = [] } = await chrome.storage.local.get('ocrHistory');
   const entry = {
@@ -167,7 +173,7 @@ async function saveToHistory(result) {
     status:    result.status,
   };
   ocrHistory.unshift(entry);
-  // Keep last 20 entries
+  // Chỉ giữ tối đa 20 bản ghi gần nhất
   if (ocrHistory.length > 20) ocrHistory.splice(20);
   await chrome.storage.local.set({ ocrHistory });
 }

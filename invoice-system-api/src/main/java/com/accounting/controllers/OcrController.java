@@ -30,28 +30,28 @@ public class OcrController {
     private final ExtractionService extractionService;
 
     /**
-     * Start OCR extraction for an uploaded document
+     * Bắt đầu trích xuất OCR cho tài liệu đã tải lên
      */
     @PostMapping("/extract/{documentId}")
     public ResponseEntity<ApiResponse<OcrResultDTO>> extractDocument(
             @PathVariable Long documentId) {
-        log.info("Starting OCR extraction for document: {}", documentId);
+        log.info("Bắt đầu OCR cho tài liệu: {}", documentId);
         OcrResultDTO result = extractionService.extractDocumentData(documentId);
-        return ResponseEntity.ok(ApiResponse.success("OCR extraction completed", result));
+        return ResponseEntity.ok(ApiResponse.success("Trích xuất OCR hoàn thành", result));
     }
 
     /**
-     * Extract text from a specific image region (used by Chrome Extension)
-     * Accepts base64 image, calls Google Vision API, returns text + bboxes
+     * Trích xuất văn bản từ một vùng ảnh cụ thể (dùng bởi Chrome Extension)
+     * Nhận ảnh base64, gọi Google Vision API, trả về text + bounding boxes
      */
     @PostMapping("/extract-region")
     public ResponseEntity<ApiResponse<OcrResultDTO>> extractRegion(
             @RequestBody OcrRegionRequest request) {
-        log.info("Extracting OCR from image region, source: {}", request.getSourceUrl());
+        log.info("Trích xuất OCR từ vùng ảnh, nguồn: {}", request.getSourceUrl());
 
         if (request.getImageBase64() == null || request.getImageBase64().isEmpty()) {
             return ResponseEntity.badRequest()
-                .body(ApiResponse.error("imageBase64 is required", 400));
+                .body(ApiResponse.error("imageBase64 là bắt buộc", 400));
         }
 
         OcrResultDTO result = extractionService.extractFromRegion(
@@ -59,84 +59,84 @@ public class OcrController {
             request.getSourceUrl(),
             request.getDocumentId()
         );
-        return ResponseEntity.ok(ApiResponse.success("Region OCR completed", result));
+        return ResponseEntity.ok(ApiResponse.success("Trích xuất vùng OCR hoàn thành", result));
     }
 
     /**
-     * Get OCR result by MongoDB ID
+     * Lấy kết quả OCR theo MongoDB ID
      */
     @GetMapping("/result/{resultId}")
     public ResponseEntity<ApiResponse<OcrResultDTO>> getResult(
             @PathVariable String resultId) {
-        log.info("Fetching OCR result: {}", resultId);
+        log.info("Lấy kết quả OCR: {}", resultId);
         OcrResultDTO result = extractionService.getExtractionData(resultId);
-        return ResponseEntity.ok(ApiResponse.success("OCR result retrieved", result));
+        return ResponseEntity.ok(ApiResponse.success("Lấy kết quả OCR thành công", result));
     }
 
     /**
-     * Get latest OCR result for a document
+     * Lấy kết quả OCR mới nhất của một tài liệu
      */
     @GetMapping("/document/{documentId}/latest")
     public ResponseEntity<ApiResponse<OcrResultDTO>> getLatestForDocument(
             @PathVariable Long documentId) {
         OcrResultDTO result = extractionService.getLatestResultForDocument(documentId);
-        return ResponseEntity.ok(ApiResponse.success("OCR result retrieved", result));
+        return ResponseEntity.ok(ApiResponse.success("Lấy kết quả OCR thành công", result));
     }
 
     /**
-     * Get all OCR results for current user
+     * Lấy tất cả kết quả OCR của user hiện tại
      */
     @GetMapping("/my-results")
     public ResponseEntity<ApiResponse<List<OcrResultDTO>>> getMyResults() {
         List<OcrResultDTO> results = extractionService.getMyOcrResults();
-        return ResponseEntity.ok(ApiResponse.success("OCR results retrieved", results));
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách kết quả OCR thành công", results));
     }
 
     /**
-     * Approve an OCR result
+     * Phê duyệt kết quả OCR
      */
     @PutMapping("/result/{resultId}/approve")
     public ResponseEntity<ApiResponse<OcrResultDTO>> approveResult(
             @PathVariable String resultId) {
-        log.info("Approving OCR result: {}", resultId);
+        log.info("Phê duyệt kết quả OCR: {}", resultId);
         OcrResultDTO result = extractionService.approveExtraction(resultId);
-        return ResponseEntity.ok(ApiResponse.success("OCR result approved", result));
+        return ResponseEntity.ok(ApiResponse.success("Kết quả OCR đã được phê duyệt", result));
     }
 
     /**
-     * Correct a specific field in OCR result
+     * Sửa giá trị một trường cụ thể trong kết quả OCR
      */
     @PutMapping("/result/{resultId}/correct/{fieldName}")
     public ResponseEntity<ApiResponse<OcrResultDTO>> correctField(
             @PathVariable String resultId,
             @PathVariable String fieldName,
             @RequestBody FieldCorrectionRequest request) {
-        log.info("Correcting field '{}' in result: {}", fieldName, resultId);
+        log.info("Sửa trường '{}' trong kết quả: {}", fieldName, resultId);
         OcrResultDTO result = extractionService.correctField(resultId, fieldName, request.getCorrectedValue());
-        return ResponseEntity.ok(ApiResponse.success("Field corrected", result));
+        return ResponseEntity.ok(ApiResponse.success("Đã sửa trường thành công", result));
     }
 
     /**
-     * Health check
+     * Kiểm tra trạng thái dịch vụ OCR
      */
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<String>> health() {
-        return ResponseEntity.ok(ApiResponse.success("OCR Service is UP", "Google Vision API ready"));
+        return ResponseEntity.ok(ApiResponse.success("Dịch vụ OCR đang hoạt động", "Google Vision API sẵn sàng"));
     }
 
-    // ============ LEGACY ENDPOINTS (backward compatibility) ============
+    // ============ ENDPOINT CŨ (tương thích ngược) ============
 
     @GetMapping("/extraction/{extractionId}")
     public ResponseEntity<ApiResponse<Object>> getExtractionDataLegacy(
             @PathVariable Long extractionId) {
-        return ResponseEntity.ok(ApiResponse.success("Legacy endpoint",
+        return ResponseEntity.ok(ApiResponse.success("Endpoint cũ",
             extractionService.getExtractionDataLegacy(extractionId)));
     }
 
     @PutMapping("/extraction/{extractionId}/approve")
     public ResponseEntity<ApiResponse<Object>> approveExtractionLegacy(
             @PathVariable Long extractionId) {
-        return ResponseEntity.ok(ApiResponse.success("Approved",
+        return ResponseEntity.ok(ApiResponse.success("Đã phê duyệt",
             extractionService.approveExtractionLegacy(extractionId)));
     }
 
@@ -145,7 +145,7 @@ public class OcrController {
             @PathVariable Long fieldId,
             @RequestBody FieldCorrectionRequest request) {
         extractionService.updateExtractedField(fieldId, request.getCorrectedValue());
-        return ResponseEntity.ok(ApiResponse.success("Field corrected successfully", "OK"));
+        return ResponseEntity.ok(ApiResponse.success("Đã sửa trường thành công", "OK"));
     }
 
     @lombok.Data

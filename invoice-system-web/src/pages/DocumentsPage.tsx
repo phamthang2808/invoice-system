@@ -9,6 +9,8 @@ import {
   Container,
   Pagination,
   Paper,
+  Snackbar,
+  Alert,
   Table,
   TableBody,
   TableCell,
@@ -29,6 +31,12 @@ const DocumentsPage = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
+  const [extractingId, setExtractingId] = useState<number | null>(null);
+  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
   const itemsPerPage = 10;
 
   useEffect(() => {
@@ -56,8 +64,28 @@ const DocumentsPage = () => {
     page * itemsPerPage,
   );
 
-  const handleExtract = (documentId: number) => {
-    navigate(`/ocr/results/${documentId}`);
+  const handleExtract = async (documentId: number) => {
+    setExtractingId(documentId);
+    try {
+      // Gọi API OCR để bắt đầu trích xuất
+      const response = await apiClient.post(`/ocr/extract/${documentId}`);
+      const result = response.data?.data || response.data;
+      const resultId = result?.id;
+
+      if (resultId) {
+        // Có result ID → navigate đến trang xem kết quả
+        navigate(`/ocr/result/${resultId}`);
+      } else {
+        // Fallback: navigate bằng documentId để load latest result
+        navigate(`/ocr/document/${documentId}`);
+      }
+    } catch (error: any) {
+      console.error("Extraction failed:", error);
+      const msg = error.response?.data?.message || error.message || "Trích xuất thất bại";
+      setSnackbar({ open: true, message: msg, severity: "error" });
+    } finally {
+      setExtractingId(null);
+    }
   };
 
   const handleDelete = async (documentId: number) => {
@@ -72,13 +100,14 @@ const DocumentsPage = () => {
   };
 
   return (
+    <>
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ mb: 3, fontWeight: "bold" }}>
+        <Typography variant="h4" sx={{ mb: 3, fontWeight: "bold", fontSize: { xs: "1.4rem", sm: "2.125rem" } }}>
           📄 Danh sách Hóa đơn
         </Typography>
 
-        <Box sx={{ display: "flex", gap: 2, mb: 3 }}>
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, mb: 3 }}>
           <TextField
             placeholder="Tìm kiếm tài liệu..."
             variant="outlined"
@@ -88,12 +117,13 @@ const DocumentsPage = () => {
               setSearchTerm(e.target.value);
               setPage(1);
             }}
-            sx={{ flex: 1, maxWidth: 300 }}
+            sx={{ flex: 1, minWidth: 160, maxWidth: 300 }}
           />
           <Button
             variant="contained"
             onClick={() => navigate("/upload")}
-            sx={{ textTransform: "none" }}
+            size="small"
+            sx={{ textTransform: "none", whiteSpace: "nowrap" }}
           >
             ➕ Tải lên tài liệu mới
           </Button>
@@ -106,16 +136,16 @@ const DocumentsPage = () => {
         </Box>
       ) : paginatedDocuments.length > 0 ? (
         <>
-          <TableContainer component={Paper}>
-            <Table>
+          <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 480 }}>
               <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: "bold" }}>Tên tệp</TableCell>
-                  <TableCell align="right" sx={{ fontWeight: "bold" }}>
+                  <TableCell align="right" sx={{ fontWeight: "bold", display: { xs: "none", sm: "table-cell" } }}>
                     Kích thước
                   </TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Loại</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Tải lên</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", md: "table-cell" } }}>Loại</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", sm: "table-cell" } }}>Tải lên</TableCell>
                   <TableCell align="center" sx={{ fontWeight: "bold" }}>
                     Hành động
                   </TableCell>
@@ -124,12 +154,12 @@ const DocumentsPage = () => {
               <TableBody>
                 {paginatedDocuments.map((doc) => (
                   <TableRow key={doc.id} hover>
-                    <TableCell>{doc.fileName}</TableCell>
-                    <TableCell align="right">
+                    <TableCell sx={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{doc.fileName}</TableCell>
+                    <TableCell align="right" sx={{ display: { xs: "none", sm: "table-cell" } }}>
                       {(doc.fileSize / 1024).toFixed(2)} KB
                     </TableCell>
-                    <TableCell>{doc.documentTypeName}</TableCell>
-                    <TableCell>
+                    <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>{doc.documentTypeName}</TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, whiteSpace: "nowrap" }}>
                       {doc.uploadedAt &&
                       !isNaN(new Date(doc.uploadedAt).getTime())
                         ? formatDistanceToNow(new Date(doc.uploadedAt), {
@@ -139,24 +169,32 @@ const DocumentsPage = () => {
                         : "-"}
                     </TableCell>
                     <TableCell align="center">
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="primary"
-                        onClick={() => handleExtract(doc.id)}
-                        sx={{ mr: 1, textTransform: "none" }}
-                      >
-                        Trích xuất
-                      </Button>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="error"
-                        onClick={() => handleDelete(doc.id)}
-                        sx={{ textTransform: "none" }}
-                      >
-                        Xóa
-                      </Button>
+                      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5, justifyContent: "center" }}>
+                        <Button
+                          size="small"
+                          variant="contained"
+                          color="primary"
+                          onClick={() => handleExtract(doc.id)}
+                          disabled={extractingId === doc.id}
+                          startIcon={
+                            extractingId === doc.id ? (
+                              <CircularProgress size={12} color="inherit" />
+                            ) : undefined
+                          }
+                          sx={{ textTransform: "none", fontSize: "0.7rem", minWidth: 90 }}
+                        >
+                          {extractingId === doc.id ? "Đang xử lý..." : "Trích xuất"}
+                        </Button>
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="error"
+                          onClick={() => handleDelete(doc.id)}
+                          sx={{ textTransform: "none", fontSize: "0.7rem" }}
+                        >
+                          Xóa
+                        </Button>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -190,6 +228,23 @@ const DocumentsPage = () => {
         </Card>
       )}
     </Container>
+
+    {/* Snackbar thông báo */}
+    <Snackbar
+      open={snackbar.open}
+      autoHideDuration={5000}
+      onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+      anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+    >
+      <Alert
+        severity={snackbar.severity}
+        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
+        sx={{ width: "100%" }}
+      >
+        {snackbar.message}
+      </Alert>
+    </Snackbar>
+    </>
   );
 };
 

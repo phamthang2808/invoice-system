@@ -30,27 +30,27 @@ public class ExtractionService {
     private final UserRepository userRepository;
     private final OcrResultRepository ocrResultRepository;
     private final UserUtils userUtils;
-    private final GoogleVisionService googleVisionService;
+    private final OpenAiVisionService openAiVisionService;
 
     @Value("${file.upload.dir:uploads}")
     private String uploadDir;
 
     /**
-     * Extract document data using Google Vision OCR
+     * Trích xuất dữ liệu hóa đơn bằng Google Vision OCR
      */
     public OcrResultDTO extractDocumentData(Long documentId) {
         Long userId = userUtils.getCurrentUserId();
 
         DocumentEntity documentEntity = documentRepository.findById(documentId)
-                .orElseThrow(() -> new RuntimeException("Document not found: " + documentId));
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy tài liệu: " + documentId));
 
-        // Update document status to processing
+        // Cập nhật trạng thái tài liệu sang đang xử lý
         documentEntity.setStatus("processing");
         documentRepository.save(documentEntity);
-        log.info("Starting OCR extraction for document: {} by user: {}", documentId, userId);
+        log.info("Bắt đầu OCR cho tài liệu: {} bởi user: {}", documentId, userId);
 
         try {
-            // Build file path from stored document
+            // Xây dựng đường dẫn file từ thông tin tài liệu đã lưu
             String filePath = documentEntity.getStoragePath();
             if (filePath == null || filePath.isEmpty()) {
                 filePath = uploadDir + "/" + documentEntity.getFileName();
@@ -61,57 +61,57 @@ public class ExtractionService {
             OcrResultEntity.OcrResultEntityBuilder resultBuilder;
 
             if (imageFile.exists()) {
-                // Call Google Vision API with actual file
-                resultBuilder = googleVisionService.extractFromFile(imageFile);
+                // Gọi OpenAI API với file thực tế
+                resultBuilder = openAiVisionService.extractFromFile(imageFile);
             } else {
-                // Fallback: use demo data if file not found
-                log.warn("File not found at {}, using demo OCR data", filePath);
+                // Dự phòng: dùng dữ liệu demo nếu không tìm thấy file
+                log.warn("Không tìm thấy file tại {}, dùng dữ liệu OCR demo", filePath);
                 resultBuilder = buildDemoResult();
             }
 
-            // Build and save result entity
+            // Xây dựng và lưu kết quả OCR
             OcrResultEntity result = resultBuilder
                 .documentId(documentId)
                 .userId(userId)
                 .fileName(documentEntity.getFileName())
                 .imageUrl("/api/documents/" + documentId + "/file")
-                .provider("google_vision")
+                .provider("openai")
                 .extractedAt(LocalDateTime.now())
                 .build();
 
             OcrResultEntity saved = ocrResultRepository.save(result);
 
-            // Update document status
+            // Cập nhật trạng thái tài liệu sau khi OCR
             documentEntity.setStatus("completed".equals(saved.getStatus()) ? "completed" : "failed");
             documentRepository.save(documentEntity);
 
-            log.info("OCR completed for document: {} with status: {}", documentId, saved.getStatus());
+            log.info("OCR hoàn thành cho tài liệu: {} với trạng thái: {}", documentId, saved.getStatus());
             return toDTO(saved);
 
         } catch (Exception e) {
-            log.error("OCR extraction failed for document: {}", documentId, e);
+            log.error("OCR thất bại cho tài liệu: {}", documentId, e);
             documentEntity.setStatus("failed");
             documentRepository.save(documentEntity);
-            throw new RuntimeException("OCR extraction failed: " + e.getMessage());
+            throw new RuntimeException("Trích xuất OCR thất bại: " + e.getMessage());
         }
     }
 
     /**
-     * Extract text from a base64 image region (used by Chrome Extension)
+     * Trích xuất văn bản từ vùng ảnh base64 (dùng bởi Chrome Extension)
      */
     public OcrResultDTO extractFromRegion(String base64Image, String sourceUrl, Long documentId) {
         Long userId = userUtils.getCurrentUserId();
-        log.info("Extracting OCR from image region for user: {}", userId);
+        log.info("Trích xuất OCR từ vùng ảnh cho user: {}", userId);
 
         OcrResultEntity.OcrResultEntityBuilder resultBuilder =
-            googleVisionService.extractFromBase64(base64Image);
+            openAiVisionService.extractFromBase64(base64Image);
 
         OcrResultEntity result = resultBuilder
             .documentId(documentId)
             .userId(userId)
             .fileName(sourceUrl != null ? sourceUrl : "region-capture")
             .imageUrl(sourceUrl)
-            .provider("google_vision")
+            .provider("openai")
             .extractedAt(LocalDateTime.now())
             .build();
 
@@ -120,26 +120,26 @@ public class ExtractionService {
     }
 
     /**
-     * Get OCR result by ID (MongoDB string ID)
+     * Lấy kết quả OCR theo ID (MongoDB string ID)
      */
     public OcrResultDTO getExtractionData(String resultId) {
         OcrResultEntity result = ocrResultRepository.findById(resultId)
-            .orElseThrow(() -> new RuntimeException("OCR result not found: " + resultId));
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy kết quả OCR: " + resultId));
         return toDTO(result);
     }
 
     /**
-     * Get latest OCR result for a document
+     * Lấy kết quả OCR mới nhất của một tài liệu
      */
     public OcrResultDTO getLatestResultForDocument(Long documentId) {
         OcrResultEntity result = ocrResultRepository
             .findTopByDocumentIdOrderByExtractedAtDesc(documentId)
-            .orElseThrow(() -> new RuntimeException("No OCR result for document: " + documentId));
+            .orElseThrow(() -> new RuntimeException("Chưa có kết quả OCR cho tài liệu: " + documentId));
         return toDTO(result);
     }
 
     /**
-     * Get all OCR results for current user
+     * Lấy tất cả kết quả OCR của user hiện tại
      */
     public List<OcrResultDTO> getMyOcrResults() {
         Long userId = userUtils.getCurrentUserId();
@@ -148,12 +148,12 @@ public class ExtractionService {
     }
 
     /**
-     * Approve OCR result
+     * Phê duyệt kết quả OCR
      */
     public OcrResultDTO approveExtraction(String resultId) {
         Long userId = userUtils.getCurrentUserId();
         OcrResultEntity result = ocrResultRepository.findById(resultId)
-            .orElseThrow(() -> new RuntimeException("OCR result not found: " + resultId));
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy kết quả OCR: " + resultId));
 
         result.setStatus("approved");
         result.setApprovedAt(LocalDateTime.now());
@@ -164,11 +164,11 @@ public class ExtractionService {
     }
 
     /**
-     * Correct a field value in the OCR result
+     * Sửa giá trị một trường trong kết quả OCR
      */
     public OcrResultDTO correctField(String resultId, String fieldName, String correctedValue) {
         OcrResultEntity result = ocrResultRepository.findById(resultId)
-            .orElseThrow(() -> new RuntimeException("OCR result not found: " + resultId));
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy kết quả OCR: " + resultId));
 
         Map<String, String> fields = result.getExtractedFields();
         if (fields == null) fields = new HashMap<>();
@@ -179,9 +179,9 @@ public class ExtractionService {
         return toDTO(saved);
     }
 
-    // ======================== LEGACY SUPPORT ========================
+    // ======================== HỖ TRỢ ENDPOINT CŨ (BACKWARD COMPATIBILITY) ========================
     /**
-     * Keep backward compatibility with old Long-based ID endpoints
+     * Giữ tương thích ngược với các endpoint dùng ID kiểu Long
      */
     public ExtractedDataDTO getExtractionDataLegacy(Long extractionId) {
         Long userId = userUtils.getCurrentUserId();
@@ -206,10 +206,10 @@ public class ExtractionService {
     }
 
     public void updateExtractedField(Long fieldId, String correctedValue) {
-        log.info("Correcting field {} with value: {}", fieldId, correctedValue);
+        log.info("Sửa trường {} với giá trị: {}", fieldId, correctedValue);
     }
 
-    // ======================== HELPERS ========================
+    // ======================== HÀM TIỆN ÍCH ========================
 
     private OcrResultDTO toDTO(OcrResultEntity entity) {
         return OcrResultDTO.builder()

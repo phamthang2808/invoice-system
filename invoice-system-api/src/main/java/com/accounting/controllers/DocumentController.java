@@ -78,9 +78,6 @@ public class DocumentController {
         return ResponseEntity.ok(ApiResponse.success("Get documents successfully", documents));
     }
 
-    /**
-     * Get document details
-     */
     @GetMapping("/{documentId}")
     public ResponseEntity<ApiResponse<DocumentDTO>> getDocument(
             @PathVariable Long documentId) {
@@ -94,6 +91,40 @@ public class DocumentController {
         }
         
         return ResponseEntity.ok(ApiResponse.success("Get document successfully", document));
+    }
+
+    /**
+     * Get document file content
+     */
+    @GetMapping("/{documentId}/file")
+    public ResponseEntity<org.springframework.core.io.Resource> getDocumentFile(
+            @PathVariable Long documentId) {
+        Long userId = userUtils.getCurrentUserId();
+        log.info("Fetching document file: {} for user: {}", documentId, userId);
+        
+        com.accounting.entities.DocumentEntity document = documentService.getDocumentEntityById(documentId);
+        if (!document.getUploadedBy().getId().equals(userId)) {
+            throw new PermissionDenyException("Access denied");
+        }
+        
+        try {
+            java.nio.file.Path filePath = java.nio.file.Paths.get(document.getStoragePath());
+            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(filePath.toUri());
+            
+            if (resource.exists() || resource.isReadable()) {
+                String contentType = document.getMimeType();
+                if (contentType == null) {
+                    contentType = "application/octet-stream";
+                }
+                return ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType(contentType))
+                        .body(resource);
+            } else {
+                throw new RuntimeException("Could not read file: " + document.getFileName());
+            }
+        } catch (java.net.MalformedURLException e) {
+            throw new RuntimeException("Could not read file: " + document.getFileName(), e);
+        }
     }
 
     /**

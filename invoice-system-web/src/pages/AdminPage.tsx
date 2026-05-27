@@ -273,14 +273,14 @@ const AdminPage = () => {
   return (
     <Box>
       <AppBar position="static">
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
+        <Toolbar sx={{ flexWrap: "wrap", gap: 1, py: { xs: 1, sm: 0 } }}>
+          <Typography variant="h6" sx={{ flexGrow: 1, fontSize: { xs: "0.9rem", sm: "1.25rem" } }}>
             👨‍💼 Admin Dashboard
           </Typography>
-          <Typography variant="body2" sx={{ mr: 2 }}>
+          <Typography variant="body2" sx={{ mr: 1, display: { xs: "none", md: "block" } }}>
             {user?.email}
           </Typography>
-          <Button color="inherit" onClick={handleLogout}>
+          <Button color="inherit" size="small" onClick={handleLogout}>
             Logout
           </Button>
         </Toolbar>
@@ -297,6 +297,9 @@ const AdminPage = () => {
           <Tabs
             value={tabValue}
             onChange={(_, newValue) => setTabValue(newValue)}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
           >
             <Tab label="📊 Statistics" />
             <Tab label="👥 Users Management" />
@@ -374,15 +377,15 @@ const AdminPage = () => {
             </Button>
           </Box>
 
-          <TableContainer component={Paper}>
-            <Table>
+          <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 600 }}>
               <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: "bold" }}>Email</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Full Name</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", sm: "table-cell" } }}>Full Name</TableCell>
                   <TableCell sx={{ fontWeight: "bold" }}>Role</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Created</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", sm: "table-cell" } }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", md: "table-cell" } }}>Created</TableCell>
                   <TableCell align="center" sx={{ fontWeight: "bold" }}>
                     Actions
                   </TableCell>
@@ -391,13 +394,13 @@ const AdminPage = () => {
               <TableBody>
                 {users.map((user) => (
                   <TableRow key={user.id} hover>
-                    <TableCell>{user.email}</TableCell>
-                    <TableCell>{user.fullName}</TableCell>
+                    <TableCell sx={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>{user.fullName}</TableCell>
                     <TableCell>
                       <Typography
                         variant="body2"
                         sx={{
-                          px: 2,
+                          px: 1,
                           py: 0.5,
                           backgroundColor:
                             user.role === "ADMIN"
@@ -407,16 +410,17 @@ const AdminPage = () => {
                                 : "#dbeafe",
                           borderRadius: 1,
                           display: "inline-block",
+                          fontSize: "0.75rem",
                         }}
                       >
                         {user.role}
                       </Typography>
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ display: { xs: "none", sm: "table-cell" } }}>
                       <Typography
                         variant="body2"
                         sx={{
-                          px: 2,
+                          px: 1,
                           py: 0.5,
                           backgroundColor: user.isActive
                             ? "#d1fae5"
@@ -424,12 +428,13 @@ const AdminPage = () => {
                           color: user.isActive ? "#065f46" : "#991b1b",
                           borderRadius: 1,
                           display: "inline-block",
+                          fontSize: "0.75rem",
                         }}
                       >
                         {user.isActive ? "Active" : "Inactive"}
                       </Typography>
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ display: { xs: "none", md: "table-cell" }, whiteSpace: "nowrap" }}>
                       {user.createdAt
                         ? format(new Date(user.createdAt), "dd/MM/yyyy")
                         : "-"}
@@ -438,7 +443,8 @@ const AdminPage = () => {
                       <Box
                         sx={{
                           display: "flex",
-                          gap: 1,
+                          flexWrap: "wrap",
+                          gap: 0.5,
                           justifyContent: "center",
                         }}
                       >
@@ -446,24 +452,24 @@ const AdminPage = () => {
                           size="small"
                           variant="outlined"
                           onClick={() => handleOpenChangeRoleDialog(user)}
-                          sx={{ textTransform: "none" }}
+                          sx={{ textTransform: "none", fontSize: "0.7rem" }}
                         >
-                          Change Role
+                          Role
                         </Button>
                         <Button
                           size="small"
                           variant="outlined"
                           onClick={() => handleOpenResetPasswordDialog(user)}
-                          sx={{ textTransform: "none" }}
+                          sx={{ textTransform: "none", fontSize: "0.7rem" }}
                         >
-                          Reset Password
+                          Password
                         </Button>
                         <Button
                           size="small"
                           variant={user.isActive ? "outlined" : "contained"}
                           color={user.isActive ? "error" : "success"}
                           onClick={() => handleToggleUserStatus(user)}
-                          sx={{ textTransform: "none" }}
+                          sx={{ textTransform: "none", fontSize: "0.7rem" }}
                         >
                           {user.isActive ? "Disable" : "Enable"}
                         </Button>
@@ -472,9 +478,9 @@ const AdminPage = () => {
                           variant="outlined"
                           color="error"
                           onClick={() => handleDeleteUser(user)}
-                          sx={{ textTransform: "none" }}
+                          sx={{ textTransform: "none", fontSize: "0.7rem" }}
                         >
-                          Delete
+                          Del
                         </Button>
                       </Box>
                     </TableCell>
@@ -487,15 +493,15 @@ const AdminPage = () => {
 
         {/* Access History Tab */}
         <TabPanel value={tabValue} index={2}>
-          <TableContainer component={Paper}>
-            <Table>
+          <TableContainer component={Paper} sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 540 }}>
               <TableHead sx={{ backgroundColor: "#f5f5f5" }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: "bold" }}>User Email</TableCell>
                   <TableCell sx={{ fontWeight: "bold" }}>Action</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Timestamp</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", sm: "table-cell" } }}>Timestamp</TableCell>
                   <TableCell sx={{ fontWeight: "bold" }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: "bold" }}>Details</TableCell>
+                  <TableCell sx={{ fontWeight: "bold", display: { xs: "none", md: "table-cell" } }}>Details</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -508,13 +514,13 @@ const AdminPage = () => {
                 ) : (
                   auditLogs.map((log) => (
                     <TableRow key={log.id} hover>
-                      <TableCell>{log.userEmail}</TableCell>
+                      <TableCell sx={{ maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{log.userEmail}</TableCell>
                       <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 500, fontSize: "0.75rem" }}>
                           {log.action.replace(/_/g, " ").toUpperCase()}
                         </Typography>
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ display: { xs: "none", sm: "table-cell" }, whiteSpace: "nowrap" }}>
                         {log.timestamp
                           ? (() => {
                               try {
@@ -529,7 +535,7 @@ const AdminPage = () => {
                         <Typography
                           variant="body2"
                           sx={{
-                            px: 2,
+                            px: 1,
                             py: 0.5,
                             backgroundColor:
                               log.status === "success" ? "#d1fae5" : "#fee2e2",
@@ -537,12 +543,13 @@ const AdminPage = () => {
                               log.status === "success" ? "#065f46" : "#991b1b",
                             borderRadius: 1,
                             display: "inline-block",
+                            fontSize: "0.75rem",
                           }}
                         >
                           {log.status}
                         </Typography>
                       </TableCell>
-                      <TableCell>{log.details || "-"}</TableCell>
+                      <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>{log.details || "-"}</TableCell>
                     </TableRow>
                   ))
                 )}

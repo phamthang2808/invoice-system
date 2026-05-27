@@ -113,20 +113,20 @@ const UploadPage: React.FC = () => {
   return (
     <Box>
       <AppBar position="static">
-        <Toolbar>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>
-            Upload Document
+        <Toolbar sx={{ flexWrap: "wrap", gap: 1, py: { xs: 1, sm: 0 } }}>
+          <Typography variant="h6" sx={{ flexGrow: 1, fontSize: { xs: "0.95rem", sm: "1.25rem" } }}>
+            Tải lên Tài Liệu
           </Typography>
-          <Typography variant="body2" sx={{ mr: 2 }}>
+          <Typography variant="body2" sx={{ mr: 1, display: { xs: "none", md: "block" } }}>
             {user?.email}
           </Typography>
-          <Button color="inherit" onClick={handleLogout}>
-            Logout
+          <Button color="inherit" size="small" onClick={handleLogout}>
+            Đăng xuất
           </Button>
         </Toolbar>
       </AppBar>
 
-      <Container maxWidth="md" sx={{ py: 4 }}>
+      <Container maxWidth="md" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1.5, sm: 3 } }}>
         <Card>
           <CardContent>
             <Box mb={3}>

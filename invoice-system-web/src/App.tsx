@@ -21,10 +21,12 @@ const App: React.FC = () => {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/upload" element={<UploadPage />} />
             <Route path="/documents" element={<DocumentsPage />} />
-            <Route
-              path="/ocr/results/:extractionId"
-              element={<OcrResultsPage />}
-            />
+            {/* /ocr/result/:resultId  → xem theo OCR result ID */}
+            <Route path="/ocr/result/:resultId" element={<OcrResultsPage />} />
+            {/* /ocr/document/:documentId → xem theo document ID (load latest) */}
+            <Route path="/ocr/document/:documentId" element={<OcrResultsPage />} />
+            {/* legacy compat */}
+            <Route path="/ocr/results/:resultId" element={<OcrResultsPage />} />
             <Route path="/" element={<Navigate to="/dashboard" />} />
           </>
         ) : (

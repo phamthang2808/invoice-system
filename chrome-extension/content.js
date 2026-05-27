@@ -1,8 +1,8 @@
-// content.js — Injected into every page
-// Handles: bounding box drawing, screenshot request, result overlay display
+// content.js — Được inject vào mọi trang web
+// Xử lý: vẽ bounding box, chụp ảnh vùng, hiển thị kết quả OCR
 
 let bboxMode = false;
-let boxes = [];          // [{x,y,w,h}]
+let boxes = [];          // [{x,y,w,h}] — danh sách các vùng đã khoanh
 let drawing = false;
 let startX = 0, startY = 0;
 let canvas = null;
@@ -18,43 +18,48 @@ const FIELD_LABELS = {
   currency:      'Tiền tệ',
 };
 
-// ─── Message Router ────────────────────────────────────────────────
+// ─── Điều phối tin nhắn ────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   switch (msg.action) {
     case 'toggleBboxMode':
+      // Bật/tắt chế độ vẽ bounding box
       setBboxMode(msg.enabled);
       sendResponse({ ok: true, active: bboxMode });
       break;
 
     case 'clearBoxes':
+      // Xóa tất cả các vùng đã khoanh
       boxes = [];
       redraw();
       sendResponse({ ok: true });
       break;
 
     case 'getBoxes':
+      // Lấy danh sách các vùng hiện tại
       sendResponse({ ok: true, boxes });
       break;
 
     case 'showOcrResult':
+      // Hiển thị kết quả OCR dạng tooltip
       showResultTooltip(msg.result, msg.position);
       sendResponse({ ok: true });
       break;
 
     case 'showLoading':
+      // Hiển thị/ẩn loading overlay
       showLoading(msg.show);
       sendResponse({ ok: true });
       break;
 
     case 'captureAndOcr':
-      // background already captured the screenshot, now send to API
+      // Background đã chụp màn hình, giờ gửi lên API
       sendResponse({ ok: true });
       break;
   }
   return true;
 });
 
-// ─── Bbox Mode ────────────────────────────────────────────────────
+// ─── Chế độ Bounding Box ────────────────────────────────────────────
 function setBboxMode(enabled) {
   bboxMode = enabled;
   if (enabled) {
@@ -79,6 +84,7 @@ function createCanvas() {
   canvas.addEventListener('mousemove', onMouseMove);
   canvas.addEventListener('mouseup',   onMouseUp);
 
+  // Cập nhật kích thước canvas khi thay đổi cửa sổ
   window.addEventListener('resize', () => {
     if (canvas) {
       canvas.width  = window.innerWidth;
@@ -104,6 +110,7 @@ function onMouseMove(e) {
   const ctx = canvas.getContext('2d');
   const w = e.clientX - startX;
   const h = e.clientY - startY;
+  // Vẽ hình chữ nhật đang kéo
   drawRect(ctx, startX, startY, w, h, 'rgba(102,126,234,0.3)', '#667eea', 2);
 }
 
@@ -113,6 +120,7 @@ function onMouseUp(e) {
   const w = e.clientX - startX;
   const h = e.clientY - startY;
 
+  // Chỉ lưu vùng nếu đủ lớn (tránh click nhầm)
   if (Math.abs(w) > 15 && Math.abs(h) > 15) {
     const box = {
       x: Math.min(startX, e.clientX),
@@ -130,6 +138,7 @@ function redraw() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Vẽ lại tất cả các vùng đã khoanh
   boxes.forEach((b, i) => {
     drawRect(ctx, b.x, b.y, b.w, b.h, 'rgba(102,126,234,0.15)', '#667eea', 2);
     ctx.fillStyle = '#667eea';
@@ -148,7 +157,7 @@ function drawRect(ctx, x, y, w, h, fill, stroke, lineWidth) {
   ctx.stroke();
 }
 
-// ─── Floating Toolbar ────────────────────────────────────────────
+// ─── Thanh công cụ nổi ────────────────────────────────────────────
 function showToolbar() {
   removeToolbar();
   const toolbar = document.createElement('div');
@@ -175,7 +184,7 @@ function updateToolbarCount() {
 }
 
 function showBoxToolbar(box, idx) {
-  // small inline button near the box
+  // Hiển thị nút OCR nhỏ gần vùng vừa vẽ
   const old = document.getElementById('ocr-box-btn-' + idx);
   if (old) old.remove();
 
@@ -190,7 +199,7 @@ function showBoxToolbar(box, idx) {
   btn.onclick = () => ocrBox(box, idx);
   document.body.appendChild(btn);
 
-  // Auto-remove after 8s
+  // Tự xóa sau 8 giây
   setTimeout(() => btn.remove(), 8000);
   updateToolbarCount();
 }
@@ -200,20 +209,24 @@ function removeToolbar() {
   document.querySelectorAll('[id^="ocr-box-btn-"]').forEach(el => el.remove());
 }
 
-// ─── OCR Actions ──────────────────────────────────────────────────
+// ─── Thực hiện OCR ──────────────────────────────────────────────────
 async function ocrBox(box, idx) {
   showLoading(true);
   removeTooltip();
 
   try {
-    // Request screenshot from background (only bg can call captureVisibleTab)
+    // Yêu cầu background chụp màn hình (chỉ background mới gọi được captureVisibleTab)
     const response = await chrome.runtime.sendMessage({
       action: 'captureRegion',
       box: { x: box.x, y: box.y, w: box.w, h: box.h },
     });
 
     if (response && response.ok && response.result) {
-      showResultTooltip(response.result, { x: box.x + box.w + 12, y: box.y });
+      if (response.result.status === 'failed') {
+        showError(response.result.errorMessage || 'Lỗi từ Google Vision API (Kiểm tra API Key)');
+      } else {
+        showResultTooltip(response.result, { x: box.x + box.w + 12, y: box.y });
+      }
     } else {
       showError(response?.error || 'OCR thất bại');
     }
@@ -233,13 +246,19 @@ async function ocrAllBoxes() {
   removeTooltip();
 
   try {
+    // Gửi tất cả các vùng để OCR cùng lúc
     const response = await chrome.runtime.sendMessage({
       action: 'captureAllRegions',
       boxes: boxes,
     });
 
     if (response && response.ok && response.results) {
-      // Show combined results
+      const failed = response.results.find(r => r.status === 'failed');
+      if (failed) {
+        showError(failed.errorMessage || 'Lỗi từ Google Vision API (Kiểm tra API Key)');
+        return;
+      }
+      // Gộp kết quả từ tất cả các vùng
       const combined = {
         fullText: response.results.map(r => r.fullText || '').join('\n---\n'),
         extractedFields: Object.assign({}, ...response.results.map(r => r.extractedFields || {})),
@@ -258,13 +277,14 @@ async function ocrAllBoxes() {
   }
 }
 
-// ─── Result Tooltip ───────────────────────────────────────────────
+// ─── Tooltip hiển thị kết quả OCR ───────────────────────────────────
 function showResultTooltip(result, pos) {
   removeTooltip();
 
   const fields  = result.extractedFields || {};
   const hasFields = Object.keys(fields).length > 0;
   const confidence = Math.round((result.confidence || 0) * 100);
+  // Màu theo mức độ tin cậy: xanh >= 90%, vàng >= 70%, đỏ < 70%
   const confColor = confidence >= 90 ? '#27ae60' : confidence >= 70 ? '#f39c12' : '#e74c3c';
 
   const fieldRows = hasFields
@@ -287,7 +307,7 @@ function showResultTooltip(result, pos) {
     ${fieldRows}
     ${result.fullText ? `<div class="ocr-raw-text">${escHtml(result.fullText.substring(0, 500))}${result.fullText.length > 500 ? '...' : ''}</div>` : ''}
     <div class="ocr-confidence">
-      <span>Confidence:</span>
+      <span>Độ tin cậy:</span>
       <div class="ocr-confidence-bar">
         <div class="ocr-confidence-fill" style="width:${confidence}%;background:${confColor}"></div>
       </div>
@@ -299,7 +319,7 @@ function showResultTooltip(result, pos) {
     </div>
   `;
 
-  // Position tooltip — keep within viewport
+  // Định vị tooltip — giữ trong viewport
   const vw = window.innerWidth, vh = window.innerHeight;
   let left = (pos?.x || 100), top = (pos?.y || 100);
   if (left + 380 > vw) left = vw - 390;
@@ -326,7 +346,7 @@ function showResultTooltip(result, pos) {
     }
   };
 
-  // Save to history
+  // Lưu vào lịch sử
   chrome.runtime.sendMessage({ action: 'saveHistory', result });
 }
 
@@ -334,7 +354,7 @@ function removeTooltip() {
   document.getElementById('invoice-ocr-tooltip')?.remove();
 }
 
-// ─── Loading Overlay ──────────────────────────────────────────────
+// ─── Overlay loading ──────────────────────────────────────────────
 function showLoading(show) {
   document.getElementById('invoice-ocr-loading')?.remove();
   if (!show) return;
@@ -350,7 +370,7 @@ function showLoading(show) {
   document.body.appendChild(el);
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────
+// ─── Hàm tiện ích ──────────────────────────────────────────────────
 function showError(msg) {
   removeTooltip();
   const el = document.createElement('div');
@@ -366,4 +386,4 @@ function escHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-console.log('[Invoice OCR] Content script v2.0 loaded');
+console.log('[Invoice OCR] Content script v2.0 đã được tải');

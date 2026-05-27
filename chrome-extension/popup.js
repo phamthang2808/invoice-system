@@ -248,12 +248,15 @@ async function getTokenFromApp() {
 
 // ─── API Health Check ─────────────────────────────────────────────
 async function checkApiHealth() {
-  const { apiUrl } = await chrome.storage.sync.get('apiUrl');
+  const { apiUrl, authToken } = await chrome.storage.sync.get(['apiUrl', 'authToken']);
   const url = (apiUrl || 'http://localhost:8080/api') + '/ocr/health';
   const el  = document.getElementById('api-status-text');
 
   try {
-    const resp = await fetch(url, { signal: AbortSignal.timeout(3000) });
+    const headers = {};
+    if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+    
+    const resp = await fetch(url, { headers, signal: AbortSignal.timeout(3000) });
     if (resp.ok) {
       el.textContent = '✅ Online';
       el.style.color = 'var(--success)';

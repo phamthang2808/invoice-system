@@ -154,6 +154,14 @@ public class DocumentService {
     }
 
     /**
+     * Get DocumentEntity by ID for internal use (file serving)
+     */
+    public DocumentEntity getDocumentEntityById(Long documentId) {
+        return documentRepository.findById(documentId)
+                .orElseThrow(() -> new RuntimeException("Document not found"));
+    }
+
+    /**
      * Delete document (soft delete)
      */
     public void deleteDocument(Long documentId, Long userId) {

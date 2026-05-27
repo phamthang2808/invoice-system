@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: invoice-system-api
+  profiles:
+    active: dev
+
+  # MySQL Configuration
+  datasource:
+    url: jdbc:mysql://localhost:3307/invoice_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: true
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: non_null
+
+  # MongoDB Configuration
+  data:
+    mongodb:
+      uri: mongodb://root:root@localhost:27017/invoice_logs_db?authSource=admin
+
+  # Security & OAuth2
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://accounts.google.com
+          jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
+
+  # Servlet
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  # CORS
+  web:
+    cors:
+      allowed-origins: "http://localhost:5173,http://localhost:3000"
+      allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+      allowed-headers: "*"
+      allow-credentials: true
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.accounting: DEBUG
+    org.springframework.security: DEBUG
+
+# App Config
+app:
+  jwt:
+    secret: TaqlmGv1iEDMRiFp/pHuID1+T84IABfuA0xXh4GhiUI=
+    expiration: 86400000 # 24 hours
+    refresh-expiration: 604800000 # 7 days
+
+google:
+  oauth2:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+  vision:
+    api-key: ${GOOGLE_VISION_API_KEY:}
+    project-id: invoice-497406
+
+# File Upload Configuration
+file:
+  upload:
+    dir: uploads

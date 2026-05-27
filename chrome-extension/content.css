@@ -1,0 +1,208 @@
+/* content.css - Styles for overlay elements injected by content.js */
+
+#invoice-ocr-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2147483640;
+  pointer-events: none;
+}
+
+#invoice-ocr-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483641;
+  cursor: crosshair;
+  pointer-events: all;
+}
+
+.invoice-ocr-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  max-width: 360px;
+  min-width: 200px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(102,126,234,0.3);
+  backdrop-filter: blur(10px);
+  animation: invoiceOcrSlideIn 0.2s ease;
+  pointer-events: all;
+}
+
+@keyframes invoiceOcrSlideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.invoice-ocr-tooltip .ocr-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.invoice-ocr-tooltip .ocr-tooltip-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #a78bfa;
+}
+
+.invoice-ocr-tooltip .ocr-tooltip-close {
+  width: 20px;
+  height: 20px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.invoice-ocr-tooltip .ocr-tooltip-close:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+.invoice-ocr-tooltip .ocr-field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 6px;
+  gap: 8px;
+}
+
+.invoice-ocr-tooltip .ocr-field-label {
+  font-size: 11px;
+  color: #94a3b8;
+  min-width: 90px;
+  flex-shrink: 0;
+}
+
+.invoice-ocr-tooltip .ocr-field-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-align: right;
+  word-break: break-all;
+}
+
+.invoice-ocr-tooltip .ocr-raw-text {
+  background: rgba(255,255,255,0.05);
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 12px;
+  color: #cbd5e1;
+  max-height: 100px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 8px;
+  font-family: 'Courier New', monospace;
+}
+
+.invoice-ocr-tooltip .ocr-confidence {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.invoice-ocr-tooltip .ocr-confidence-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.invoice-ocr-tooltip .ocr-confidence-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.invoice-ocr-toolbar {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2147483646;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: invoiceOcrSlideIn 0.3s ease;
+}
+
+.invoice-ocr-toolbar button {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: -apple-system, sans-serif;
+  box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.invoice-ocr-toolbar button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102,126,234,0.5);
+}
+
+.invoice-ocr-toolbar button.secondary {
+  background: rgba(30,30,50,0.9);
+  border: 1px solid rgba(102,126,234,0.4);
+  box-shadow: none;
+}
+
+.invoice-ocr-toolbar button.secondary:hover {
+  background: rgba(102,126,234,0.2);
+}
+
+.invoice-ocr-loading {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2147483647;
+  background: rgba(26,26,46,0.95);
+  color: white;
+  padding: 24px 32px;
+  border-radius: 16px;
+  text-align: center;
+  font-family: -apple-system, sans-serif;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+
+.invoice-ocr-loading .spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(102,126,234,0.3);
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: invoiceOcrSpin 0.8s linear infinite;
+  margin: 0 auto 12px;
+}
+
+@keyframes invoiceOcrSpin {
+  to { transform: rotate(360deg); }
+}

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice OCR</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:      #0f0f1a;
+      --bg2:     #1a1a2e;
+      --bg3:     #16213e;
+      --accent:  #667eea;
+      --accent2: #764ba2;
+      --text:    #e2e8f0;
+      --text2:   #94a3b8;
+      --success: #27ae60;
+      --warn:    #f39c12;
+      --error:   #e74c3c;
+      --border:  rgba(102,126,234,0.2);
+    }
+
+    body {
+      width: 380px;
+      min-height: 500px;
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      padding: 16px 20px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .header h1 { font-size: 16px; font-weight: 700; line-height: 1; }
+    .header p  { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+    .header-badge {
+      margin-left: auto;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      flex: 1; padding: 11px 4px;
+      background: none; border: none;
+      color: var(--text2); font-size: 11px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-family: inherit;
+    }
+    .tab-btn .tab-icon { font-size: 16px; }
+    .tab-btn.active {
+      color: var(--accent);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
+
+    /* ── Tab Panels ── */
+    .panel { display: none; padding: 16px; }
+    .panel.active { display: block; }
+
+    /* ── Status Banner ── */
+    #status-banner {
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      display: none;
+    }
+    #status-banner.success { background: rgba(39,174,96,0.15);  border: 1px solid rgba(39,174,96,0.3);  color: #6fcf97; }
+    #status-banner.error   { background: rgba(231,76,60,0.15);  border: 1px solid rgba(231,76,60,0.3);  color: #eb5757; }
+    #status-banner.info    { background: rgba(102,126,234,0.15);border: 1px solid rgba(102,126,234,0.3);color: #a5b4fc; }
+
+    /* ── Buttons ── */
+    .btn {
+      width: 100%; padding: 11px 16px;
+      border: none; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+      font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(102,126,234,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: var(--bg2);
+      color: var(--text2);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--bg3); color: var(--text); }
+
+    .btn-danger {
+      background: rgba(231,76,60,0.15);
+      color: #eb5757;
+      border: 1px solid rgba(231,76,60,0.3);
+    }
+    .btn-danger:hover { background: rgba(231,76,60,0.25); }
+
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 7px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-row .btn { flex: 1; }
+
+    /* ── OCR Mode Panel ── */
+    .ocr-status-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .ocr-status-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      display: inline-block; margin-right: 6px;
+      background: var(--text2);
+    }
+    .ocr-status-dot.active {
+      background: var(--success);
+      box-shadow: 0 0 8px rgba(39,174,96,0.6);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 8px rgba(39,174,96,0.6); }
+      50%      { box-shadow: 0 0 16px rgba(39,174,96,0.9); }
+    }
+
+    .bbox-counter {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin: 12px 0;
+    }
+    .bbox-num {
+      font-size: 36px; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .bbox-label { color: var(--text2); font-size: 12px; }
+
+    /* ── Settings Panel ── */
+    .form-group { margin-bottom: 14px; }
+    .form-label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .form-input {
+      width: 100%; padding: 9px 12px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 13px;
+      font-family: inherit; transition: border-color 0.2s;
+    }
+    .form-input:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+    }
+
+    .status-indicator {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px; background: var(--bg2);
+      border-radius: 8px; border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-dot.ok  { background: var(--success); }
+    .status-dot.err { background: var(--error); }
+    .status-dot.pending { background: var(--warn); animation: pulse 1.5s infinite; }
+
+    /* ── History Panel ── */
+    .history-list { max-height: 360px; overflow-y: auto; }
+    .history-item {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-bottom: 8px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .history-item:hover { border-color: var(--accent); background: var(--bg3); }
+    .history-item-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .history-time { font-size: 10px; color: var(--text2); }
+    .history-confidence {
+      font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 4px;
+    }
+    .history-fields { display: flex; flex-wrap: wrap; gap: 4px; }
+    .history-field-chip {
+      background: rgba(102,126,234,0.15);
+      border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 7px;
+      font-size: 10px; color: var(--text2);
+    }
+    .history-text {
+      font-size: 11px; color: var(--text2);
+      margin-top: 6px; font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .history-empty {
+      text-align: center; color: var(--text2); padding: 40px 0;
+    }
+    .history-empty-icon { font-size: 36px; margin-bottom: 8px; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.3); border-radius: 2px; }
+
+    /* ── Info row ── */
+    .info-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: var(--bg2);
+      border-radius: 8px; margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .info-row-label { color: var(--text2); }
+    .info-row-value { font-weight: 600; color: var(--text); }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-icon">📄</div>
+  <div>
+    <h1>Invoice OCR</h1>
+    <p>AI-powered text extraction</p>
+  </div>
+  <div class="header-badge">v2.0</div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="ocr">
+    <span class="tab-icon">🔍</span> OCR
+  </button>
+  <button class="tab-btn" data-tab="history">
+    <span class="tab-icon">📋</span> Lịch sử
+  </button>
+  <button class="tab-btn" data-tab="settings">
+    <span class="tab-icon">⚙️</span> Cài đặt
+  </button>
+</div>
+
+<!-- Status Banner -->
+<div style="padding: 0 16px; padding-top: 14px">
+  <div id="status-banner"></div>
+</div>
+
+<!-- ── OCR Panel ── -->
+<div id="panel-ocr" class="panel active">
+  <div class="ocr-status-card">
+    <div id="bbox-status-row">
+      <span class="ocr-status-dot" id="bbox-dot"></span>
+      <span id="bbox-status-text">Bbox mode: Tắt</span>
+    </div>
+    <div class="bbox-counter">
+      <div>
+        <div class="bbox-num" id="bbox-count">0</div>
+        <div class="bbox-label">vùng đã vẽ</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btn-toggle-bbox">
+    ✏️ Bật chế độ vẽ vùng
+  </button>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary btn-sm" id="btn-ocr-all" disabled>
+      🔍 OCR tất cả
+    </button>
+    <button class="btn btn-danger btn-sm" id="btn-clear-all" disabled>
+      🗑 Xóa
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="info-row">
+    <span class="info-row-label">API Server</span>
+    <span class="info-row-value" id="api-status-text">Kiểm tra...</span>
+  </div>
+  <div class="info-row">
+    <span class="info-row-label">Google Vision</span>
+    <span class="info-row-value" style="color: var(--success)">✅ Configured</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn btn-secondary" id="btn-open-app">
+    🚀 Mở Invoice System
+  </button>
+</div>
+
+<!-- ── History Panel ── -->
+<div id="panel-history" class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <span style="font-weight:600">Lịch sử OCR gần đây</span>
+    <button class="btn btn-danger btn-sm" id="btn-clear-history" style="width:auto">🗑 Xóa</button>
+  </div>
+  <div class="history-list" id="history-list">
+    <div class="history-empty">
+      <div class="history-empty-icon">📭</div>
+      <div>Chưa có kết quả OCR nào</div>
+      <div style="font-size:11px;margin-top:4px;color:#64748b">Vẽ vùng bbox và chạy OCR để bắt đầu</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Settings Panel ── -->
+<div id="panel-settings" class="panel">
+  <div class="form-group">
+    <label class="form-label">JWT Token (để gọi API)</label>
+    <input type="password" class="form-input" id="input-token" placeholder="Paste token từ Invoice System...">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">API Server URL</label>
+    <input type="text" class="form-input" id="input-api-url" value="http://localhost:8080/api">
+  </div>
+
+  <button class="btn btn-primary" id="btn-save-settings">💾 Lưu cài đặt</button>
+
+  <div class="divider"></div>
+
+  <div class="form-group">
+    <label class="form-label">Lấy token tự động</label>
+    <button class="btn btn-secondary" id="btn-get-token">
+      🔑 Lấy token từ Invoice System
+    </button>
+    <p style="font-size:11px;color:var(--text2);margin-top:6px">
+      Mở Invoice System, đăng nhập, rồi nhấn nút này để lấy token tự động.
+    </p>
+  </div>
+
+  <div class="divider"></div>
+  <p style="font-size:11px;color:var(--text2);text-align:center">Invoice OCR Processor v2.0 — Google Vision AI</p>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

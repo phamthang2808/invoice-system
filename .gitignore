@@ -1,0 +1,59 @@
+# ─── Java Backend ───────────────────────────────────────────────
+invoice-system-api/target/
+invoice-system-api/.idea/
+invoice-system-api/*.iml
+invoice-system-api/.mvn/timing.properties
+invoice-system-api/.mvn/wrapper/maven-wrapper.jar
+
+# ─── Compiled / Build artifacts (NEVER commit) ──────────────────
+*.jar
+*.war
+*.ear
+*.class
+*.nar
+
+# ─── Frontend ───────────────────────────────────────────────────
+invoice-system-web/node_modules/
+invoice-system-web/dist/
+invoice-system-web/build/
+invoice-system-web/.env.local
+invoice-system-web/.env.*.local
+
+# ─── Chrome Extension build ─────────────────────────────────────
+chrome-extension/node_modules/
+chrome-extension/dist/
+
+# ─── IDE ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+
+# ─── OS ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ─── Logs ───────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# ─── Dependencies ───────────────────────────────────────────────
+node_modules/
+
+# ─── Env files ──────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ─── Build artifacts ────────────────────────────────────────────
+target/
+dist/
+build/
+out/

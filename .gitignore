@@ -51,6 +51,8 @@ node_modules/
 .env.local
 .env.*.local
 !.env.example
+application.yml
+application-*.yml
 
 # ─── Build artifacts ────────────────────────────────────────────
 target/

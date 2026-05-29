@@ -71,6 +71,7 @@ public class SecurityConfig {
                                 // Authentication endpoints
                                 .requestMatchers(
                                         "/api/users/google-login",
+                                        "/api/users/login",
                                         "/api/v1/auth/login",
                                         "/api/v1/auth/register",
                                         "/api/v1/auth/google",
@@ -82,9 +83,9 @@ public class SecurityConfig {
                                 .permitAll()
 
                                 // ==============================================
-                                // TIER 1.5: ADMIN ONLY (Cần token, role ADMIN)
+                                // TIER 1.5: ADMIN ONLY (Cần token, role ADMIN hoặc SUPER_ADMIN)
                                 // ==============================================
-                                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
 
                                 // ==============================================
                                 // TIER 2: AUTHENTICATED (Cần token, mọi user)

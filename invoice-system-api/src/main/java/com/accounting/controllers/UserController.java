@@ -39,6 +39,13 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody com.accounting.models.request.LoginRequest request) {
+        AuthResponse authData = userService.login(request);
+        ApiResponse<AuthResponse> response = ApiResponse.success("Đăng nhập thành công", authData);
+        return ResponseEntity.ok(response);
+    }
+
     @GetMapping("/profile")
     public ResponseEntity<ApiResponse<UserResponse>> getProfile() {
         UserResponse user = userService.getProfie();

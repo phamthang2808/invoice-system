@@ -47,7 +47,7 @@ public class OcrResultEntity {
     private String errorMessage;
 
     // Which OCR provider was used
-    private String provider; // "google_vision", "openai", "manual"
+    private String provider; // "openai", "manual"
 
     // Image URL for display in frontend
     private String imageUrl;

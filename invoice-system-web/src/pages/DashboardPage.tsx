@@ -154,7 +154,7 @@ const DashboardPage: React.FC = () => {
           <Button variant="outlined" size="small" onClick={handleViewDocuments}>
             📄 Xem Tất Cả Tài Liệu
           </Button>
-          {user?.role === "ADMIN" && (
+          {(user?.role === "ADMIN" || user?.role === "SUPER_ADMIN") && (
             <Button
               variant="contained"
               color="error"

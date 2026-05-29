@@ -25,7 +25,8 @@ const UploadPage: React.FC = () => {
   const { user, logout } = useAuthStore();
   const [companies, setCompanies] = useState<Company[]>([]);
   const [documentTypes, setDocumentTypes] = useState<DocumentType[]>([]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<{ [key: string]: string }>({});
   const [selectedCompany, setSelectedCompany] = useState<string>("");
   const [selectedDocumentType, setSelectedDocumentType] = useState<string>("");
   const [loading, setLoading] = useState(false);
@@ -63,40 +64,54 @@ const UploadPage: React.FC = () => {
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files) {
-      setSelectedFile(event.target.files[0]);
+      setSelectedFiles(Array.from(event.target.files));
+      setUploadProgress({});
+      setMessage("");
     }
   };
 
   const handleUpload = async () => {
-    if (!selectedFile || !selectedCompany || !selectedDocumentType) {
+    if (selectedFiles.length === 0 || !selectedCompany || !selectedDocumentType) {
       setMessageType("error");
-      setMessage("Please select file, company and document type");
+      setMessage("Vui lòng chọn file, công ty và loại tài liệu");
       return;
     }
 
     setLoading(true);
-    try {
-      await documentService.uploadDocument(
-        selectedFile,
-        parseInt(selectedCompany),
-        parseInt(selectedDocumentType),
-      );
+    let successCount = 0;
+    const progress = { ...uploadProgress };
+    
+    for (const file of selectedFiles) {
+      progress[file.name] = "⏳ Đang tải...";
+      setUploadProgress({ ...progress });
+    }
+
+    for (const file of selectedFiles) {
+      try {
+        await documentService.uploadDocument(
+          file,
+          parseInt(selectedCompany),
+          parseInt(selectedDocumentType),
+        );
+        progress[file.name] = "✅ Thành công";
+        setUploadProgress({ ...progress });
+        successCount++;
+      } catch (error) {
+        console.error("Upload failed for " + file.name + ":", error);
+        progress[file.name] = "❌ Lỗi";
+        setUploadProgress({ ...progress });
+      }
+    }
+    
+    setLoading(false);
+
+    if (successCount === selectedFiles.length) {
       setMessageType("success");
-      setMessage("Document uploaded successfully");
-      setSelectedFile(null);
-      setSelectedCompany("");
-      setSelectedDocumentType("");
-      // Optionally navigate to documents page after a delay
+      setMessage("Tất cả tài liệu đã tải lên thành công!");
       setTimeout(() => navigate("/documents"), 2000);
-    } catch (error) {
-      console.error("Upload failed:", error);
+    } else {
       setMessageType("error");
-      setMessage(
-        "Upload failed: " +
-          (error instanceof Error ? error.message : "Unknown error"),
-      );
-    } finally {
-      setLoading(false);
+      setMessage(`Tải lên hoàn tất: ${successCount}/${selectedFiles.length} thành công.`);
     }
   };
 
@@ -141,17 +156,26 @@ const UploadPage: React.FC = () => {
 
             <Box mb={3}>
               <Typography variant="subtitle1" gutterBottom>
-                Select File
+                Select Files
               </Typography>
               <input
                 type="file"
+                multiple
                 onChange={handleFileChange}
                 accept=".pdf,.jpg,.png,.xlsx,.csv"
               />
-              {selectedFile && (
-                <Typography variant="body2" color="success.main">
-                  Selected: {selectedFile.name}
-                </Typography>
+              {selectedFiles.length > 0 && (
+                <Box sx={{ mt: 2, maxHeight: 150, overflow: "auto" }}>
+                  <Typography variant="body2" sx={{ fontWeight: "bold" }}>
+                    Selected files ({selectedFiles.length}):
+                  </Typography>
+                  {selectedFiles.map((f, i) => (
+                    <Typography key={i} variant="body2" color="textSecondary" sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>{f.name}</span>
+                      <span>{uploadProgress[f.name] || ""}</span>
+                    </Typography>
+                  ))}
+                </Box>
               )}
             </Box>
 

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import com.accounting.entities.AuditLogEntity;
 import com.accounting.models.dto.AuditLogDTO;
 import com.accounting.repositories.AuditLogRepository;
+import com.accounting.utils.UserUtils;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,20 @@ public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
     private final ModelMapper modelMapper;
+    private final UserUtils userUtils;
+
+    /**
+     * Log current admin's action automatically
+     */
+    public void logCurrentAdminAction(String action, String details) {
+        try {
+            Long userId = userUtils.getCurrentUserId();
+            String email = userUtils.getCurrentUserEmail();
+            logAction(userId, email, action, "", details, "success");
+        } catch (Exception e) {
+            log.error("Error creating audit log for current admin action", e);
+        }
+    }
 
     /**
      * Log user action to audit log

@@ -24,6 +24,7 @@ import { formatDistanceToNow } from "date-fns";
 import { vi } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import * as XLSX from "xlsx";
 
 const DocumentsPage = () => {
   const navigate = useNavigate();
@@ -99,6 +100,40 @@ const DocumentsPage = () => {
     }
   };
 
+  const handleExportExcel = async () => {
+    try {
+      setLoading(true);
+      const response = await apiClient.get("/ocr/my-results");
+      const results = response.data.data || response.data || [];
+      
+      const excelData = results.map((res: any) => ({
+        "Tên tệp": res.fileName,
+        "Số hóa đơn": res.extractedFields?.invoiceNumber || "",
+        "Ngày hóa đơn": res.extractedFields?.invoiceDate || "",
+        "Mã số thuế": res.extractedFields?.taxId || "",
+        "Nhà cung cấp": res.extractedFields?.vendorName || "",
+        "Đơn vị mua": res.extractedFields?.buyerName || "",
+        "Tiền trước thuế": res.extractedFields?.subTotal || "",
+        "Thuế GTGT": res.extractedFields?.vat || "",
+        "Tổng tiền": res.extractedFields?.totalAmount || "",
+        "Tiền tệ": res.extractedFields?.currency || "",
+        "Trạng thái": res.status,
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Hóa đơn");
+      XLSX.writeFile(workbook, "Danh_sach_hoa_don.xlsx");
+      
+      setSnackbar({ open: true, message: "Xuất Excel thành công", severity: "success" });
+    } catch (error) {
+      console.error("Export failed:", error);
+      setSnackbar({ open: true, message: "Lỗi khi xuất Excel", severity: "error" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <>
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -119,6 +154,15 @@ const DocumentsPage = () => {
             }}
             sx={{ flex: 1, minWidth: 160, maxWidth: 300 }}
           />
+          <Button
+            variant="contained"
+            color="success"
+            onClick={handleExportExcel}
+            size="small"
+            sx={{ textTransform: "none", whiteSpace: "nowrap" }}
+          >
+            📊 Xuất Excel
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate("/upload")}

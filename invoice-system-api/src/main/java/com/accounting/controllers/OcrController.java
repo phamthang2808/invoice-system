@@ -42,7 +42,7 @@ public class OcrController {
 
     /**
      * Trích xuất văn bản từ một vùng ảnh cụ thể (dùng bởi Chrome Extension)
-     * Nhận ảnh base64, gọi Google Vision API, trả về text + bounding boxes
+     * Nhận ảnh base64, gọi OpenAI API, trả về text
      */
     @PostMapping("/extract-region")
     public ResponseEntity<ApiResponse<OcrResultDTO>> extractRegion(
@@ -121,7 +121,7 @@ public class OcrController {
      */
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<String>> health() {
-        return ResponseEntity.ok(ApiResponse.success("Dịch vụ OCR đang hoạt động", "Google Vision API sẵn sàng"));
+        return ResponseEntity.ok(ApiResponse.success("Dịch vụ OCR đang hoạt động", "OpenAI API sẵn sàng"));
     }
 
     // ============ ENDPOINT CŨ (tương thích ngược) ============

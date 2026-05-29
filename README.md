@@ -61,9 +61,9 @@ Frontend runs at: `http://localhost:5173`
 
 ## 🔑 Configuration
 
-### **Backend (.env / application.yml)**
+### **Backend (.env.example / application.yml)**
 
-Update `src/main/resources/application.yml`:
+Update `java/invoice-system-api/src/main/resources/application.yml` or copy `java/invoice-system-api/.env.example` to `.env` and fill in your keys:
 
 ```yaml
 spring:
@@ -78,7 +78,7 @@ spring:
 
 app:
   openai:
-    api-key: ${OPENAI_API_KEY} # Set your OpenAI key
+    api-key: ${OPENAI_API_KEY} 
   oauth2:
     google:
       client-id: ${GOOGLE_CLIENT_ID}
@@ -87,7 +87,7 @@ app:
 
 ### **Frontend (.env.local)**
 
-Update `src/.env.local`:
+Create `react/invoice-system-web/.env.local` and add:
 
 ```
 VITE_API_URL=http://localhost:8080/api
@@ -185,30 +185,35 @@ docker-compose logs -f
 | Backend  | Spring Boot 3 + JPA + Spring Security      |
 | Database | MySQL + MongoDB                            |
 | Auth     | Google OAuth2                              |
-| APIs     | OpenAI, Google Vision                      |
+| APIs     | OpenAI Vision (gpt-4o-mini)                |
 
 ---
 
-## 🎯 Current Features (Phase 1)
+## 🎯 Current Features (Completed)
 
-✅ Google SSO Login
-✅ Company Management
-✅ User Profile
-✅ Basic Dashboard
-✅ Upload Page (UI only)
-✅ Document Type Selection
+✅ **Authentication & Users**
+- Google SSO Login
+- User Profile & Session Management
+
+✅ **Core Management**
+- Company & Document Type Management
+- File Upload API & Document List (Frontend)
+- Audit Logs (MongoDB)
+
+✅ **Advanced OCR Capabilities 🌟**
+- **AI OCR Integration**: Automatically extract invoices using OpenAI Vision
+- **PDF Support**: Auto-convert PDF to Image natively via Apache PDFBox
+- **Logic Validation**: Auto-calculate Subtotal + VAT to catch AI hallucinations
+- **Batch Processing**: Upload and process 10-20 files sequentially
+- **Excel Export**: Export extraction history and results to Excel
+- **Human-in-the-loop**: Edit fields with auto-save to Database (MongoDB)
 
 ---
 
 ## 📅 Next Steps
 
-1. ✅ File Upload API (Backend)
-2. Document List Page (Frontend)
-3. Audit Logs (MongoDB)
-4. Dashboard Statistics
-5. Document Status Tracking
-6. OCR Integration (Phase 2)
-7. Chrome Extension (Phase 2)
+1. Dashboard Statistics & Charts
+2. Chrome Extension (Optional)
 
 ---
 

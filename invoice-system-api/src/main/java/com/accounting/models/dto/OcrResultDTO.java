@@ -34,7 +34,7 @@ public class OcrResultDTO {
     private Double confidence;
     private String status;   // completed, failed, approved
     private String errorMessage;
-    private String provider; // google_vision, demo
+    private String provider; // openai, demo
     private String imageUrl;
 
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")

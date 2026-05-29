@@ -172,6 +172,47 @@ public class UserService {
         }
     }
 
+    @Transactional
+    public AuthResponse login(com.accounting.models.request.LoginRequest request) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                            request.getEmail(),
+                            request.getPassword()
+                    )
+            );
+
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            UserEntity user = (UserEntity) authentication.getPrincipal();
+
+            if (user.getIsActive() != null && !user.getIsActive()) {
+                throw new InvalidParamException("Tài khoản của bạn đã bị khóa");
+            }
+
+            String token = jwtService.generateAccessToken(user);
+            String refreshToken = jwtService.generateRefreshToken(user);
+
+            // Ghi nhật ký truy cập (Audit Log) vào MongoDB
+            auditLogService.logAction(
+                    user.getId(),
+                    user.getEmail(),
+                    "login_local",
+                    "",
+                    "User logged in via Email/Password",
+                    "success"
+            );
+
+            return AuthResponse.builder()
+                    .accessToken(token)
+                    .refreshToken(refreshToken)
+                    .user(mapToUserResponse(user))
+                    .build();
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            throw new InvalidParamException("Email hoặc mật khẩu không chính xác");
+        }
+    }
+
+
 
     @Transactional
     protected UserEntity createGoogleUser(String email, String name, String pictureUrl, String gooogleId) {
@@ -241,6 +282,14 @@ public class UserService {
                 : roleRepository.findByNameIgnoreCase("USER")
                         .orElseThrow(() -> new DataNotFoundException("Role USER not found"));
 
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserEntity currentUser = (UserEntity) authentication.getPrincipal();
+
+        if (role != null && "SUPER_ADMIN".equalsIgnoreCase(role.getName()) && 
+            (currentUser.getRole() == null || !"SUPER_ADMIN".equalsIgnoreCase(currentUser.getRole().getName()))) {
+            throw new InvalidParamException("Chỉ Super Admin mới có quyền tạo tài khoản Super Admin.");
+        }
+
         UserEntity user = UserEntity.builder()
                 .email(request.getEmail())
                 .fullName(request.getFullName())
@@ -262,8 +311,18 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new DataNotFoundException("User not found"));
 
+        checkAdminPermission(user);
+
         RoleEntity role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new DataNotFoundException("Role not found"));
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserEntity currentUser = (UserEntity) authentication.getPrincipal();
+
+        if (role != null && "SUPER_ADMIN".equalsIgnoreCase(role.getName()) && 
+            (currentUser.getRole() == null || !"SUPER_ADMIN".equalsIgnoreCase(currentUser.getRole().getName()))) {
+            throw new InvalidParamException("Chỉ Super Admin mới có quyền cấp phát chức vụ Super Admin.");
+        }
 
         user.setRole(role);
         UserEntity updated = userRepository.save(user);
@@ -278,6 +337,8 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new DataNotFoundException("User not found"));
 
+        checkAdminPermission(user);
+
         user.setIsActive(isActive);
         UserEntity updated = userRepository.save(user);
         return mapToUserResponse(updated);
@@ -291,6 +352,8 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new DataNotFoundException("User not found"));
 
+        checkAdminPermission(user);
+
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
     }
@@ -303,7 +366,25 @@ public class UserService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new DataNotFoundException("User not found"));
 
+        checkAdminPermission(user);
+
         user.setIsActive(false);
         userRepository.save(user);
+    }
+
+    private void checkAdminPermission(UserEntity targetUser) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserEntity currentUser = (UserEntity) authentication.getPrincipal();
+
+        // 1. Không ai được phép chạm vào Super Admin
+        if (targetUser.getRole() != null && "SUPER_ADMIN".equalsIgnoreCase(targetUser.getRole().getName())) {
+            throw new InvalidParamException("Không thể thao tác trên tài khoản Super Admin.");
+        }
+
+        // 2. Admin không được thao tác trên Admin khác
+        if (currentUser.getRole() != null && "ADMIN".equalsIgnoreCase(currentUser.getRole().getName()) && 
+            targetUser.getRole() != null && "ADMIN".equalsIgnoreCase(targetUser.getRole().getName())) {
+            throw new InvalidParamException("Admin ngang hàng không thể thao tác trên tài khoản của nhau.");
+        }
     }
 }

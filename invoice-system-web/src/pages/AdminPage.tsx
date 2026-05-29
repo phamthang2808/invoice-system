@@ -57,8 +57,9 @@ interface AdminStats {
   roleBreakdown: Record<string, number>;
 }
 
-// Role ID mapping
+// Role ID mapping (Note: Ideally this should be fetched from API)
 const ROLE_ID_MAP: Record<string, number> = {
+  SUPER_ADMIN: 5, // Tạm thời đặt 5, nếu lỗi thì cần fetch list roles từ API
   ADMIN: 1,
   MANAGER: 2,
   STAFF: 3,
@@ -115,7 +116,7 @@ const AdminPage = () => {
       navigate("/login");
       return;
     }
-    if (user.role !== "ADMIN") {
+    if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
       navigate("/dashboard");
       return;
     }
@@ -403,8 +404,10 @@ const AdminPage = () => {
                           px: 1,
                           py: 0.5,
                           backgroundColor:
-                            user.role === "ADMIN"
-                              ? "#fecaca"
+                            user.role === "SUPER_ADMIN"
+                              ? "#fbcfe8"
+                              : user.role === "ADMIN"
+                                ? "#fecaca"
                               : user.role === "STAFF"
                                 ? "#bfdbfe"
                                 : "#dbeafe",
@@ -616,6 +619,7 @@ const AdminPage = () => {
                 <option value="USER">User</option>
                 <option value="STAFF">Staff</option>
                 <option value="ADMIN">Admin</option>
+                {user?.role === "SUPER_ADMIN" && <option value="SUPER_ADMIN">Super Admin</option>}
               </TextField>
             </>
           )}
@@ -644,6 +648,7 @@ const AdminPage = () => {
               <option value="USER">User</option>
               <option value="STAFF">Staff</option>
               <option value="ADMIN">Admin</option>
+              {user?.role === "SUPER_ADMIN" && <option value="SUPER_ADMIN">Super Admin</option>}
             </TextField>
           )}
         </DialogContent>

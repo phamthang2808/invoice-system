@@ -65,6 +65,7 @@ const FIELD_LABELS: Record<string, string> = {
   vendorName: "Nhà cung cấp",
   buyerName: "Đơn vị mua",
   taxId: "Mã số thuế",
+  subTotal: "Tiền trước thuế",
   totalAmount: "Tổng tiền",
   vat: "Thuế GTGT",
   currency: "Tiền tệ",
@@ -78,6 +79,7 @@ const FIELD_COLORS: Record<string, string> = {
   vendorName: "#45B7D1",
   buyerName: "#96CEB4",
   taxId: "#FFEAA7",
+  subTotal: "#FFB6C1",
   totalAmount: "#DDA0DD",
   vat: "#98D8C8",
   currency: "#F7DC6F",
@@ -280,6 +282,33 @@ const OcrResultsPage = () => {
     return <PendingIcon sx={{ color: "#f39c12", mr: 1 }} />;
   };
 
+  const parseMoney = (val: string | undefined) => {
+    if (!val) return 0;
+    let clean = val.replace(/[^\d.,-]/g, '');
+    const lastComma = clean.lastIndexOf(',');
+    const lastDot = clean.lastIndexOf('.');
+    if (lastComma > -1 && lastDot > -1) {
+       if (lastComma > lastDot) clean = clean.replace(/\./g, '').replace(',', '.');
+       else clean = clean.replace(/,/g, '');
+    } else if (lastComma > -1) {
+       if (clean.length - lastComma === 4) clean = clean.replace(/,/g, '');
+       else clean = clean.replace(',', '.');
+    }
+    return parseFloat(clean) || 0;
+  };
+
+  const fields = data?.extractedFields || {};
+  const hasLogicError = () => {
+    if (!fields.totalAmount || (!fields.subTotal && !fields.vat)) return false;
+    const total = parseMoney(fields.totalAmount);
+    const sub = parseMoney(fields.subTotal);
+    const vat = parseMoney(fields.vat);
+    if (sub === 0 && vat === 0) return false;
+    
+    // Allow 1 unit tolerance for rounding
+    return Math.abs(total - (sub + vat)) > 1;
+  };
+
   if (loading)
     return (
       <Box
@@ -298,7 +327,7 @@ const OcrResultsPage = () => {
             Đang xử lý OCR...
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Google Vision AI đang phân tích hóa đơn của bạn
+            OpenAI đang phân tích hóa đơn của bạn
           </Typography>
         </Box>
       </Box>
@@ -323,8 +352,8 @@ const OcrResultsPage = () => {
       </Container>
     );
 
-  const fields = data.extractedFields || {};
   const confidence = (data.confidence || 0) * 100;
+  const isLogicErr = hasLogicError();
 
   return (
     <Container maxWidth="xl" sx={{ py: { xs: 2, sm: 3 }, px: { xs: 1.5, sm: 3 } }}>
@@ -336,7 +365,7 @@ const OcrResultsPage = () => {
             {data.fileName || "Kết quả OCR"}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: "0.7rem", sm: "0.875rem" } }}>
-            Provider: {data.provider || "google_vision"} &nbsp;|&nbsp;
+            Provider: {data.provider || "openai"} &nbsp;|&nbsp;
             {data.extractedAt
               ? new Date(data.extractedAt).toLocaleString("vi-VN")
               : "—"}
@@ -360,6 +389,7 @@ const OcrResultsPage = () => {
               color="success"
               size="small"
               onClick={handleApprove}
+              disabled={isLogicErr}
               startIcon={<CheckCircleIcon />}
             >
               Phê duyệt
@@ -378,6 +408,13 @@ const OcrResultsPage = () => {
           </Button>
         </Box>
       </Box>
+
+      {/* ── Logic Validation Warning ── */}
+      {isLogicErr && (
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          <strong>Cảnh báo Logic:</strong> Tiền trước thuế ({fields.subTotal}) + Tiền thuế ({fields.vat}) không khớp với Tổng tiền ({fields.totalAmount}). Vui lòng sửa lại bằng tay cho đúng trước khi Phê duyệt!
+        </Alert>
+      )}
 
       {/* ── Confidence Bar ── */}
       <Paper sx={{ p: { xs: 1.5, sm: 2 }, mb: 3 }}>
@@ -449,30 +486,40 @@ const OcrResultsPage = () => {
               }}
             >
               {objectUrl ? (
-                <>
-                  <img
-                    ref={imgRef}
-                    src={objectUrl}
-                    alt="Invoice"
-                    style={{
-                      width: `${zoom}%`,
-                      display: "block",
-                      userSelect: "none",
-                    }}
-                    onLoad={() => setImageLoaded(true)}
-                    onError={() => setImageLoaded(false)}
-                  />
-                  <canvas
-                    ref={canvasRef}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      pointerEvents: "none",
-                      width: `${zoom}%`,
-                    }}
-                  />
-                </>
+                (data.imageUrl?.toLowerCase().endsWith(".pdf") || data.fileName?.toLowerCase().endsWith(".pdf")) ? (
+                  <Box sx={{ width: "100%", height: "600px", display: "block" }}>
+                    <object data={objectUrl} type="application/pdf" width="100%" height="100%">
+                      <Typography sx={{ p: 2, textAlign: "center" }}>
+                        Trình duyệt không hỗ trợ xem PDF trực tiếp. <a href={objectUrl} target="_blank" rel="noreferrer">Nhấn vào đây để xem</a>
+                      </Typography>
+                    </object>
+                  </Box>
+                ) : (
+                  <>
+                    <img
+                      ref={imgRef}
+                      src={objectUrl}
+                      alt="Invoice"
+                      style={{
+                        width: `${zoom}%`,
+                        display: "block",
+                        userSelect: "none",
+                      }}
+                      onLoad={() => setImageLoaded(true)}
+                      onError={() => setImageLoaded(false)}
+                    />
+                    <canvas
+                      ref={canvasRef}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        pointerEvents: "none",
+                        width: `${zoom}%`,
+                      }}
+                    />
+                  </>
+                )
               ) : (
                 <Box
                   sx={{

@@ -4,7 +4,6 @@ spring:
   profiles:
     active: dev
 
-  # MySQL Configuration
   datasource:
     url: jdbc:mysql://localhost:3307/invoice_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: root
@@ -27,12 +26,10 @@ spring:
       fail-on-unknown-properties: false
     default-property-inclusion: non_null
 
-  # MongoDB Configuration
   data:
     mongodb:
       uri: mongodb://root:root@localhost:27017/invoice_logs_db?authSource=admin
 
-  # Security & OAuth2
   security:
     oauth2:
       resourceserver:
@@ -40,13 +37,11 @@ spring:
           issuer-uri: https://accounts.google.com
           jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
 
-  # Servlet
   servlet:
     multipart:
       max-file-size: 50MB
       max-request-size: 50MB
 
-  # CORS
   web:
     cors:
       allowed-origins: "http://localhost:5173,http://localhost:3000"
@@ -66,22 +61,19 @@ logging:
     com.accounting: DEBUG
     org.springframework.security: DEBUG
 
-# App Config
 app:
   jwt:
     secret: TaqlmGv1iEDMRiFp/pHuID1+T84IABfuA0xXh4GhiUI=
-    expiration: 86400000 # 24 hours
-    refresh-expiration: 604800000 # 7 days
+    expiration: 86400000
+    refresh-expiration: 604800000
 
 google:
   oauth2:
     client-id: ${GOOGLE_CLIENT_ID:}
     client-secret: ${GOOGLE_CLIENT_SECRET:}
-  vision:
-    api-key: ${GOOGLE_VISION_API_KEY:}
-    project-id: invoice-497406
+openai:
+  api-key: ${OPENAI_API_KEY:}
 
-# File Upload Configuration
 file:
   upload:
     dir: uploads

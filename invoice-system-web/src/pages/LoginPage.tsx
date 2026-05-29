@@ -1,6 +1,6 @@
 import { authService } from "@/services/authService";
 import { useAuthStore } from "@/services/authStore";
-import { Alert, Box, Container, Typography } from "@mui/material";
+import { Alert, Box, Container, Typography, TextField, Button, Divider, Paper } from "@mui/material";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -16,6 +16,9 @@ const LoginPage: React.FC = () => {
     useAuthStore();
   const [error, setError] = useState<string | null>(null);
   const [googleLoaded, setGoogleLoaded] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -140,6 +143,60 @@ const LoginPage: React.FC = () => {
     }
   };
 
+  const handleLocalLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Clear old auth data
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+      localStorage.removeItem("userEmail");
+
+      const result = await authService.login(email, password);
+
+      if (result && result.accessToken) {
+        const backendUser = result.user;
+        const accessToken = result.accessToken;
+        const refreshToken = result.refreshToken;
+
+        const user = {
+          id: backendUser.id,
+          email: backendUser.email,
+          name: backendUser.fullName || backendUser.email.split("@")[0],
+          photoUrl: backendUser.avatarUrl,
+          createdAt: backendUser.createdAt,
+          active: backendUser.isActive ?? true,
+          role: backendUser.role,
+        };
+
+        localStorage.setItem("user", JSON.stringify(user));
+        localStorage.setItem("userEmail", user.email);
+        localStorage.setItem("accessToken", accessToken);
+        localStorage.setItem("refreshToken", refreshToken);
+
+        setUser(user);
+        setAuthToken(accessToken);
+        setUserEmail(user.email);
+
+        navigate("/dashboard");
+      }
+    } catch (error: any) {
+      console.error("Local login error:", error);
+      if (error.response?.data?.message) {
+        setError(error.response.data.message);
+      } else if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else {
+        setError("Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <Container maxWidth="sm">
       <Box
@@ -157,14 +214,52 @@ const LoginPage: React.FC = () => {
         </Typography>
 
         {error && (
-          <Alert severity="error" sx={{ mt: 2, width: "100%" }}>
+          <Alert severity="error" sx={{ mt: 2, width: "100%", mb: 2 }}>
             {error}
           </Alert>
         )}
 
-        <Box mt={4} width="100%" display="flex" justifyContent="center">
-          <div id="google-signin-button"></div>
-        </Box>
+        <Paper elevation={3} sx={{ p: 4, width: "100%", mt: 2, borderRadius: 2 }}>
+          <form onSubmit={handleLocalLogin}>
+            <TextField
+              fullWidth
+              label="Email"
+              variant="outlined"
+              margin="normal"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              type="email"
+            />
+            <TextField
+              fullWidth
+              label="Mật khẩu"
+              variant="outlined"
+              margin="normal"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              type="password"
+            />
+            <Button
+              fullWidth
+              type="submit"
+              variant="contained"
+              color="primary"
+              size="large"
+              disabled={loading}
+              sx={{ mt: 3, mb: 2, py: 1.5 }}
+            >
+              {loading ? "Đang xử lý..." : "Đăng nhập"}
+            </Button>
+          </form>
+
+          <Divider sx={{ my: 3 }}>HOẶC</Divider>
+
+          <Box width="100%" display="flex" justifyContent="center">
+            <div id="google-signin-button"></div>
+          </Box>
+        </Paper>
 
         {!googleLoaded && (
           <Typography variant="body2" sx={{ mt: 2, color: "text.secondary" }}>

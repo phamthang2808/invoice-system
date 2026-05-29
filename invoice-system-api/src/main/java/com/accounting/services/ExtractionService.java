@@ -36,7 +36,7 @@ public class ExtractionService {
     private String uploadDir;
 
     /**
-     * Trích xuất dữ liệu hóa đơn bằng Google Vision OCR
+     * Trích xuất dữ liệu hóa đơn bằng OpenAI Vision OCR
      */
     public OcrResultDTO extractDocumentData(Long documentId) {
         Long userId = userUtils.getCurrentUserId();

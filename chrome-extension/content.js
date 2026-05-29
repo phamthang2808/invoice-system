@@ -223,7 +223,7 @@ async function ocrBox(box, idx) {
 
     if (response && response.ok && response.result) {
       if (response.result.status === 'failed') {
-        showError(response.result.errorMessage || 'Lỗi từ Google Vision API (Kiểm tra API Key)');
+        showError(response.result.errorMessage || 'Lỗi từ OpenAI API (Kiểm tra API Key)');
       } else {
         showResultTooltip(response.result, { x: box.x + box.w + 12, y: box.y });
       }
@@ -255,7 +255,7 @@ async function ocrAllBoxes() {
     if (response && response.ok && response.results) {
       const failed = response.results.find(r => r.status === 'failed');
       if (failed) {
-        showError(failed.errorMessage || 'Lỗi từ Google Vision API (Kiểm tra API Key)');
+        showError(failed.errorMessage || 'Lỗi từ OpenAI API (Kiểm tra API Key)');
         return;
       }
       // Gộp kết quả từ tất cả các vùng
@@ -263,7 +263,7 @@ async function ocrAllBoxes() {
         fullText: response.results.map(r => r.fullText || '').join('\n---\n'),
         extractedFields: Object.assign({}, ...response.results.map(r => r.extractedFields || {})),
         confidence: response.results.reduce((s, r) => s + (r.confidence || 0), 0) / response.results.length,
-        provider: 'google_vision',
+        provider: 'openai',
         status: 'completed',
       };
       showResultTooltip(combined, { x: 20, y: 80 });
@@ -329,6 +329,9 @@ function showResultTooltip(result, pos) {
 
   document.body.appendChild(tooltip);
 
+  // Kích hoạt tính năng kéo thả (drag)
+  makeDraggable(tooltip, tooltip.querySelector('.ocr-tooltip-header'));
+
   tooltip.querySelector('#ocr-close-btn').onclick  = removeTooltip;
   tooltip.querySelector('#ocr-copy-btn').onclick   = () => {
     const text = result.fullText || JSON.stringify(fields, null, 2);
@@ -365,7 +368,7 @@ function showLoading(show) {
   el.innerHTML = `
     <div class="spinner"></div>
     <div style="font-size:14px;font-weight:600;margin-bottom:4px">Đang xử lý OCR...</div>
-    <div style="font-size:12px;color:#94a3b8">Google Vision AI</div>
+    <div style="font-size:12px;color:#94a3b8">OpenAI Vision</div>
   `;
   document.body.appendChild(el);
 }
@@ -384,6 +387,55 @@ function showError(msg) {
 
 function escHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ─── Kéo thả Tooltip ────────────────────────────────────────────────
+function makeDraggable(el, handle) {
+  let isDragging = false;
+  let startX, startY, initialX, initialY;
+
+  handle.style.cursor = 'grab';
+
+  const onMouseMove = (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    el.style.left = `${initialX + dx}px`;
+    el.style.top = `${initialY + dy}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  };
+
+  const onMouseUp = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    handle.style.cursor = 'grab';
+    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('mouseup', onMouseUp);
+  };
+
+  handle.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || e.target.closest('.ocr-tooltip-close')) return;
+    
+    isDragging = true;
+    handle.style.cursor = 'grabbing';
+    startX = e.clientX;
+    startY = e.clientY;
+    
+    const rect = el.getBoundingClientRect();
+    initialX = rect.left;
+    initialY = rect.top;
+    
+    // Đảm bảo cố định vị trí tuyệt đối trước khi kéo
+    el.style.left = initialX + 'px';
+    el.style.top = initialY + 'px';
+    el.style.transform = 'none';
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+    
+    e.preventDefault();
+  });
 }
 
 console.log('[Invoice OCR] Content script v2.0 đã được tải');

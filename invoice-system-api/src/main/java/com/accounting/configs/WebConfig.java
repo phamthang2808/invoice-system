@@ -50,9 +50,6 @@ public class WebConfig implements WebMvcConfigurer {
 
     }
 
-    /**
-     * LocaleResolver - Resolve locale từ Accept-Language header
-     */
     @Bean
     public LocaleResolver localeResolver() {
         AcceptHeaderLocaleResolver localeResolver = new AcceptHeaderLocaleResolver();
@@ -64,9 +61,6 @@ public class WebConfig implements WebMvcConfigurer {
         return localeResolver;
     }
 
-    /**
-     * MessageSource - Load messages từ i18n/messages*.properties
-     */
     @Bean
     public MessageSource messageSource() {
         ReloadableResourceBundleMessageSource messageSource = new ReloadableResourceBundleMessageSource();
@@ -77,9 +71,6 @@ public class WebConfig implements WebMvcConfigurer {
         return messageSource;
     }
 
-    /**
-     * Configure HttpMessageConverters with UTF-8 encoding
-     */
     @Override
     public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
         // String Converter with UTF-8
@@ -97,9 +88,6 @@ public class WebConfig implements WebMvcConfigurer {
         converters.add(1, jsonConverter);
     }
 
-    /**
-     * CharacterEncodingFilter - Ensure UTF-8 encoding for all requests
-     */
     @Bean
     public FilterRegistrationBean<CharacterEncodingFilter> customCharacterEncodingFilter() {
         FilterRegistrationBean<CharacterEncodingFilter> registrationBean = new FilterRegistrationBean<>();

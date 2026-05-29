@@ -64,11 +64,6 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                                // ==============================================
-                                // TIER 1: PUBLIC APIs (Không cần token)
-                                // ==============================================
-
-                                // Authentication endpoints
                                 .requestMatchers(
                                         "/api/users/google-login",
                                         "/api/users/login",
@@ -81,15 +76,6 @@ public class SecurityConfig {
                                         "/api/v1/auth/reset-password-otp",
                                         "/api/v1/auth/refresh-token")
                                 .permitAll()
-
-                                // ==============================================
-                                // TIER 1.5: ADMIN ONLY (Cần token, role ADMIN hoặc SUPER_ADMIN)
-                                // ==============================================
-                                .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
-
-                                // ==============================================
-                                // TIER 2: AUTHENTICATED (Cần token, mọi user)
-                                // ==============================================
                                 .requestMatchers(
                                         "/api/companies/**",
                                         "/api/documents/**",

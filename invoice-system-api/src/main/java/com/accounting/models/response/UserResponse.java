@@ -38,30 +38,14 @@ public class UserResponse {
     private String role;
 
     private Boolean isActive;
-//
-//    @Size(max = 200, message = "Địa chỉ không được vượt quá 200 ký tự")
-//    private String address;
-//
+
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
-//
-//    @Size(max = 20, message = "Số điện thoại không được vượt quá 20 ký tự")
-//    private String phone;
-//
-//    @Size(max = 500, message = "Bio không được vượt quá 500 ký tự")
-//    private String bio;
 
     @Size(max = 500, message = "Google ID không được vượt quá 500 ký tự")
     private String googleId;
 
-//    @Size(max = 500, message = "Facebook ID không được vượt quá 500 ký tự")
-//    private String facebookId;
-//
     private Boolean isGoogleLinked;
-//
-//    private Boolean isFacebookLinked;
-//
-//    private Boolean isEmailVerified;
 }
 
 

@@ -7,13 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Response chuẩn cho tất cả API
- * Format: { EC, EM, DT }
- * EC: Error Code (0 = success, -1 = error)
- * EM: Error Message
- * DT: Data
- */
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

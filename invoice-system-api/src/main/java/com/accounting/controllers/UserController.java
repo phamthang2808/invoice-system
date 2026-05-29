@@ -60,37 +60,5 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success(message, user));
     }
 
-//    @PatchMapping("/update-profile")
-//    public ResponseEntity<ApiResponse<ProfileResponse>> updateProfile(@RequestBody @Valid ProfileResponse profileResponse) {
-//        ProfileResponse updatedUser = userService.updateUserProfile(profileResponse);
-//        String message = localizationUtils.getLocalizedMessage(MessageKeys.USER_UPDATE_SUCCESS);
-//        return ResponseEntity.ok(ApiResponse.success(message, updatedUser));
-//    }
 
-//    @PatchMapping("/change-password")
-//    public ResponseEntity<ApiResponse<Map<String, Boolean>>> changePassword(
-//            @Valid @RequestBody ChangePasswordRequest request) {
-//        userService.changePassword(request);
-//        Map<String, Boolean> result = new HashMap<>();
-//        result.put("success", true);
-//        String message = localizationUtils.getLocalizedMessage(MessageKeys.USER_CHANGE_PASSWORD_SUCCESS);
-//        return ResponseEntity.ok(ApiResponse.success(message, result));
-//    }
-
-//    @DeleteMapping("/account")
-//    public ResponseEntity<ApiResponse<Map<String, Boolean>>> deleteUserAccount() {
-//        userService.deleteUserAccountCurrent();
-//        Map<String, Boolean> result = new HashMap<>();
-//        result.put("success", true);
-//        String message = localizationUtils.getLocalizedMessage(MessageKeys.USER_DELETE_SUCCESS);
-//        return ResponseEntity.ok(ApiResponse.success(message, result));
-//    }
-//
-//    @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public ResponseEntity<ApiResponse<String>> updateAvatar(@RequestParam("file") MultipartFile file) {
-//        // Gọi service xử lý
-//        String avatarUrl = userService.uploadAvatar(file);
-//        String message = localizationUtils.getLocalizedMessage(MessageKeys.USER_UPDATE_AVATAR_SUCCESS);
-//        return ResponseEntity.ok(ApiResponse.success(message, avatarUrl));
-//    }
 }
